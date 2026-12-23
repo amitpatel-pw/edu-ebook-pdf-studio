@@ -1,0 +1,12 @@
+{
+  "name": "edu-ebook-pdf-studio",
+  "version": "2.0.0",
+  "description": "Zero-build Educational E-book PDF Studio: convert .docx files & Google Docs links into beautifully aligned, clickable-index PDFs with Hindi Devanagari, Math, Tables, Banners & Custom Footers.",
+  "private": true,
+  "scripts": {
+    "dev": "npx --yes serve ."
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

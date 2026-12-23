@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduBook PDF Studio — Educational E-book Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@400;600;700&family=Poppins:wght@500;600;700;800&family=Roboto:wght@400;500;700&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style id="dynamic-page-style">@page { size: 210mm 297mm; margin: 0; }</style>
+</head>
+<body>
+  <!-- TOPBAR -->
+  <header class="studio-topbar">
+    <div class="brand-group">
+      <div class="brand-logo">EB</div>
+      <div class="brand-text">
+        <span class="brand-title">EduBook PDF Studio</span>
+        <span class="brand-sub">DOCX &amp; Google Docs → Clickable E-book PDF</span>
+      </div>
+    </div>
+
+    <div class="stats-strip" id="top-stats-strip">
+      <span class="stat-pill">📄 <strong id="top-pages">0</strong> pages</span>
+      <span class="stat-sep">|</span>
+      <span class="stat-pill">📝 <strong id="top-words">0</strong> words</span>
+      <span class="stat-sep">|</span>
+      <span class="stat-pill">📊 <strong id="top-tables">0</strong> tables</span>
+      <span class="stat-sep">|</span>
+      <span class="stat-pill">🖼️ <strong id="top-images">0</strong> imgs</span>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="btn btn-sm" id="btn-find-replace" title="Find & Replace text">🔍 Find</button>
+      <button class="btn btn-sm" id="btn-save-json" title="Save project JSON">💾 Save</button>
+      <button class="btn btn-sm" id="btn-load-json" title="Load saved project JSON">📂 Load</button>
+      <input type="file" id="input-load-json" accept=".json" hidden />
+      <button class="btn btn-sm" id="btn-export-html" title="Download standalone clickable HTML e-book">🌐 HTML</button>
+      <button class="btn btn-sm" id="btn-deploy-help" title="GitHub & Vercel setup info">🚀 Deploy</button>
+      <button class="btn btn-primary" id="btn-export-pdf">🖨️ Export PDF</button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="studio-workspace">
+    <!-- LEFT CONTROLS -->
+    <aside class="left-panel">
+      <nav class="tab-bar" role="tablist">
+        <button class="tab-btn active" data-tab="upload"><span class="ico">📥</span>Import</button>
+        <button class="tab-btn" data-tab="design"><span class="ico">🎨</span>Style</button>
+        <button class="tab-btn" data-tab="smart"><span class="ico">✨</span>Smart</button>
+        <button class="tab-btn" data-tab="cover"><span class="ico">📕</span>Cover</button>
+        <button class="tab-btn" data-tab="footer"><span class="ico">🔗</span>Footer</button>
+        <button class="tab-btn" data-tab="banners"><span class="ico">📢</span>Banner</button>
+      </nav>
+
+      <div class="tab-scroll">
+        <!-- TAB 1: IMPORT / CHAPTERS -->
+        <section class="tab-pane active" id="tab-upload">
+          <div class="ctrl-card">
+            <h3 class="ctrl-card-title">Upload Word Files (.docx)</h3>
+            <div class="dropzone" id="docx-dropzone">
+              <div class="dz-icon">📄</div>
+              <div class="dz-title">Click or Drop .docx file(s)</div>
+              <div class="dz-sub">Multiple chapters supported • Tables, Images, Hindi &amp; Math preserved</div>
+            </div>
+            <input type="file" id="input-docx" accept=".docx,.doc" multiple hidden />
+            <div class="row-2" style="margin-top:8px;">
+              <button class="btn btn-sm" id="btn-load-demo">🔄 Load Sample Book</button>
+              <button class="btn btn-sm btn-danger" id="btn-clear-book">🗑️ Clear All</button>
+            </div>
+            <div id="import-status"></div>
+          </div>
+
+          <div class="ctrl-card">
+            <h3 class="ctrl-card-title">Google Docs Link</h3>
+            <div class="field">
+              <label for="gdoc-url">Paste public Google Doc URL</label>
+              <input type="url" id="gdoc-url" placeholder="https://docs.google.com/document/d/.../edit" />
+            </div>
+            <button class="btn btn-success btn-block btn-sm" id="btn-fetch-gdoc">⬇️ Fetch Google Doc</button>
+            <div class="field" style="margin-top:8px;">
+              <label for="proxy-url">Optional Proxy URL (for GitHub Pages + Vercel)</label>
+              <input type="url" id="proxy-url" placeholder="/api/fetch-gdoc (auto on Vercel)" />
+            </div>
+            <p class="ctrl-hint">Doc sharing: <strong>Anyone with the link → Viewer</strong>. On Vercel leave Proxy URL blank (auto-uses <code>/api/fetch-gdoc</code>). Heavy image-rich docs (&gt;4 MB) work best via direct <code>.docx</code> upload above.</p>
+            <div id="gdoc-status"></div>
+          </div>
+
+          <div class="ctrl-card">
+            <h3 class="ctrl-card-title">
+              <span>Chapters (<span id="chapter-count">0</span>)</span>
+              <button class="btn btn-xs" id="btn-add-image-block">+ Add Image</button>
+            </h3>
+            <input type="file" id="input-insert-img" accept="image/*" hidden />
+            <div class="chapter-list" id="chapter-list"></div>
+          </div>
+        </section>
+
+        <!-- TAB 2: STYLE & TYPOGRAPHY -->
+        <section class="tab-pane" id="tab-design">
+          <div class="ctrl-card">
+            <h3 class="ctrl-card-title">Theme Presets</h3>
+            <div class="theme-grid" id="theme-grid"></div>
+          </div>
+
+          <div class="ctrl-card">
+            <h3 class="ctrl-card-title">Page Size &amp; Margins (mm)</h3>
+            <div class="field">
+              <label for="cfg-page-size">Page Format</label>
+              <select id="cfg-page-size">
+                <option value="A4">A4 (210 × 297 mm) — Standard Notes</option>
+                <option value="A5">A5 (148 × 210 mm) — Compact E-book</option>
+                <option value="6x9">6" × 9" (152.4 × 228.6 mm) — Book Trim</option>
+                <option value="LETTER">US Letter (8.5 × 11 in)</option>
+              </select>
+            </div>
+            <div class="row-4">
+              <div class="field"><label>Top</label><input type="number" id="cfg-mt" min="6" max="35" value="15" /></div>
+              <div class="field"><label>Right</label><input type="number" id="cfg-mr" min="6" max="35" value="13" /></div>
+              <div class="field"><label>Bottom</label><input type="number" id="cfg-mb" min="8" max="35" value="16" /></div>
+              <div class="field"><label>Left</label><input type="number" id="cfg-ml" min="6" max="35" value="13" /></div>
+            </div>
+          </div>
+
+          <div class="ctrl-card">
+            <h3 class="ctrl-card-title">Typography (English + Hindi)</h3>
+            <div class="field">
+              <label for="cfg-font-body">Body Font</label>
+              <select id="cfg-font-body">
+                <option value="'Inter', 'Noto Sans Devanagari', 'Nirmala UI', sans-serif">Inter + Noto Sans Devanagari</option>
+                <option value="'Roboto', 'Noto Sans Devanagari', 'Nirmala UI', sans-serif">Roboto + Noto Sans Devanagari</option>
+                <option value="'Merriweather', 'Noto Serif Devanagari', 'Nirmala UI', serif">Merriweather + Noto Serif Devanagari</option>
+                <option value="'Poppins', 'Noto Sans Devanagari', 'Nirmala UI', sans-serif">Poppins + Noto Sans Devanagari</option>
+                <option value="'Noto Sans Devanagari', 'Inter', 'Nirmala UI', sans-serif">Hindi First (Noto Sans Devanagari)</option>
+                <option value="Georgia, 'Noto Serif Devanagari', serif">Classic Georgia + Hindi Serif</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cfg-font-heading">Heading Font</label>
+              <select id="cfg-font-heading">
+                <option value="'Poppins', 'Noto Serif Devanagari', 'Noto Sans Devanagari', serif">Poppins + Hindi Serif</option>
+                <option value="'Inter', 'Noto Sans Devanagari', sans-serif">Inter Bold + Hindi Sans</option>
+                <option value="'Merriweather', 'Noto Serif Devanagari', serif">Merriweather + Hindi Serif</option>
+                <option value="Georgia, 'Noto Serif Devanagari', serif">Georgia Classic</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Body Font Size <span class="val" id="val-font-size">9.8pt</span></label>
+              <input type="range" id="cfg-font-size" min="7.5" max="14" step="0.1" value="9.8" />
+            </div>
+            <div class="field">
+              <label>Line Spacing <span class="val" id="val-line-height">1.48</span></label>
+              <input type="range" id="cfg-line-height" min="1.15" max="2.1" step="0.02" value="1.48" />
+            </div>
+            <div class="field">
+              <label>Paragraph Spacing <span class="val" id="val-para-gap">5.5pt</span></label>
+              <input type="range" id="cfg-para-gap" min="1" max="14" step="0.5" value="5.5" />
+            </div>
+            <div class="field">
+              <label for="cfg-text-align">Text Alignment</label>
+              <select id="cfg-text-align">
+                <option value="left">Left Aligned (Best for Math &amp; Lists)</option>
+                <option value="justify">Justified (Book Prose)</option>
+                <option value="center">Centered</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="ctrl-card">
+            <h3 class="ctrl-card-title">Colors</h3>
+            <div class="row-3">
+              <div class="field"><label>Primary</label><input type="color" id="cfg-color-primary" value="#1e3a8a" /></div>
+              <div class="field"><label>Accent</label><input type="color" id="cfg-color-accent" value="#0f766e" /></div>
+              <div class="field"><label>Page BG</label><input type="color" id="cfg-color-pagebg" value="#ffffff" /></div>
+            </div>
+            <div class="row-3" style="margin-top:6px;">
+              <div class="field"><label>Heading</label><input type="color" id="cfg-color-heading" value="#0f172a" /></div>
+              <div class="field"><label>Body Text</label><input type="color" id="cfg-color-body" value="#1f2937" /></div>
+              <div class="field"><label>Tbl Header</label><input type="color" id="cfg-color-tblhdr" value="#1e3a8a" /></div>
+            </div>
+            <div class="row-2" style="margin-top:6px;">
+              <div class="field"><label>Tbl Hdr Text</label><input type="color" id="cfg-color-tblhdrtext" value="#ffffff" /></div>
+              <div class="field"><label>Zebra Tint</label><input type="color" id="cfg-color-zebra" value="#f4f7fb" /></div>
+            </div>
+          </div>
+
+          <div class="ctrl-card">
+            <h3 class="ctrl-card-title">Tables &amp; Images</h3>
+            <div class="field">
+              <label>Table Font Size <span class="val" id="val-tbl-size">8.2pt</span></label>
+              <input type="range" id="cfg-tbl-size" min="6.5" max="11.5" step="0.1" value="8.2" />
+            </div>
+            <div class="field">
+              <label>Table Cell Padding <span class="val" id="val-tbl-pad">4pt</span></label>
+              <input type="range" id="cfg-tbl-pad" min="1.5" max="9" step="0.5" value="4" />
+            </div>
+            <div class="field">
+              <label for="cfg-tbl-border">Table Borders</label>
+              <select id="cfg-tbl-border">
+                <option value="border-full">Full Grid Borders</option>
+                <option value="border-horizontal">Horizontal Lines Only</option>
+                <option value="border-clean">Minimal Clean</option>
+              </select>
+            </div>
+            <div class="toggle-row"><span>Zebra striping on rows</span><input type="checkbox" id="cfg-tbl-zebra" checked /></div>
+            <div class="toggle-row"><span>Group empty first-column cells (Parts)</span><input type="checkbox" id="cfg-tbl-group" checked /></div>
+            <div class="field" style="margin-top:7px;">
+              <label>Default Image Max Width <span class="val" id="val-img-w">78%</span></label>
+              <input type="range" id="cfg-img-w" min="30" max="100" step="2" value="78" />
+            </div>
+            <div class="toggle-row"><span>Subtle border around images</span><input type="checkbox" id="cfg-img-border" checked /></div>
+            <div class="toggle-row"><span>Soft shadow on diagrams</span><input type="checkbox" id="cfg-img-shadow" /></div>
+          </div>
+        </section>
+
+        <!-- TAB 3: SMART FEATURES & INDEX -->
+        <section class="tab-pane" id="tab-smart">
+          <div class="ctrl-card">
+            <h3 class="ctrl-card-title">Smart Auto-Alignment</h3>
+            <div class="toggle-row"><span>Auto-detect Headings (styles + bold/size)</span><input type="checkbox" id="sm-headings" checked /></div>
+            <div class="toggle-row"><span>Auto-style Examples, Solutions &amp; Notes</span><input type="checkbox" id="sm-callouts" checked /></div>
+            <div class="toggle-row"><span>Highlight "Hence, ... correct answer"</span><input type="checkbox" id="sm-answers" checked /></div>
+            <div class="toggle-row"><span>Keep Heading with next block</span><input type="checkbox" id="sm-keep-next" checked /></div>
+            <div class="toggle-row"><span>Split long tables &amp; repeat header row</span><input type="checkbox" id="sm-split-tables" checked /></div>
+            <div class="toggle-row"><span>Start each chapter on a new page</span><input type="checkbox" id="sm-chapter-break" checked /></div>
+            <div class="toggle-row"><span>Auto-compact huge vocab tables (10+ rows)</span><input type="checkbox" id="sm-compact-vocab" checked /></div>
+            <div class="toggle-row"><span>Auto-clean extra spaces &amp; blank lines</span><input type="checkbox" id="sm-clean-ws" checked /></div>
+            <button class="btn btn-sm btn-block btn-primary" id="btn-run-smart-clean" style="margin-top:9px;">✨ Re-Run Smart Alignment Now</button>
+          </div>
+
+          <div class="ctrl-card">
+            <h3 class="ctrl-card-title">Table of Contents (Index)</h3>
+            <div class="toggle-row"><span>Include Clickable Index page(s)</span><input type="checkbox" id="cfg-toc-enabled" checked /></div>
+            <div class="toggle-row"><span>Show section word counts in Index</span><input type="checkbox" id="cfg-toc-wc" checked /></div>
+            <div class="field" style="margin-top:6px;">
+              <label for="cfg-toc-title">Index Heading</label>
+              <input type="text" id="cfg-toc-title" value="Table of Contents" />
+            </div>
+            <div class="field">
+              <label for="cfg-toc-depth">Heading Depth in Index</label>
+              <select id="cfg-toc-depth">
+                <option value="1">H1 (Chapters only)</option>
+                <option value="2" selected>H1 + H2 (Chapters &amp; Topics)</option>
+                <option value="3">H1 + H2 + H3 (All Sub-topics)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="ctrl-card">
+            <h3 class="ctrl-card-title">Watermark</h3>
+            <div class="toggle-row"><span>Enable Page Watermark</span><input type="checkbox" id="cfg-wm-enabled" /></div>
+            <div class="field" style="margin-top:6px;">
+              <label for="cfg-wm-text">Watermark Text</label>
+              <input type="text" id="cfg-wm-text" value="EDUCATIONAL NOTES" />
+            </div>
+            <div class="field">
+              <label>Opacity <span class="val" id="val-wm-opacity">0.08</span></label>
+              <input type="range" id="cfg-wm-opacity" min="0.02" max="0.35" step="0.01" value="0.08" />
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label>Size <span class="val" id="val-wm-size">42pt</span></label>
+                <input type="range" id="cfg-wm-size" min="20" max="80" step="2" value="42" />
+              </div>
+              <div class="field">
+                <label>Angle <span class="val" id="val-wm-angle">-32°</span></label>
+                <input type="range" id="cfg-wm-angle" min="-60" max="60" step="2" value="-32" />
+              </div>
+            </div>
+          </div>
+
+          <div class="ctrl-card" id="typo-card">
+            <h3 class="ctrl-card-title">Smart Heading Checks</h3>
+            <div id="typo-list"><p class="ctrl-hint">No issues detected.</p></div>
+          </div>
+        </section>
+
+        <!-- TAB 4: COVER PAGE -->
+        <section class="tab-pane" id="tab-cover">
+          <div class="ctrl-card">
+            <h3 class="ctrl-card-title">Cover Page Builder</h3>
+            <div class="toggle-row"><span>Include Cover Page</span><input type="checkbox" id="cfg-cover-enabled" checked /></div>
+            <div class="field" style="margin-top:6px;">
+              <label for="cfg-cover-layout">Cover Layout</label>
+              <select id="cfg-cover-layout">
+                <option value="layout-gradient">Modern Royal Gradient</option>
+                <option value="layout-classic">Classic Framed Academic</option>
+                <option value="layout-split">Split Header Editorial</option>
+                <option value="layout-minimal">Minimal Side Stripe</option>
+              </select>
+            </div>
+            <div class="field"><label>Top Badge</label><input type="text" id="cfg-cover-badge" value="COMPLETE STUDY GUIDE • 2027 EDITION" /></div>
+            <div class="field"><label>Book Title</label><input type="text" id="cfg-cover-title" value="Competitive Exam Master Handbook" /></div>
+            <div class="field"><label>Subtitle</label><textarea id="cfg-cover-subtitle">Polity • Reasoning • Bilingual English Vocabulary • Geometry Formulas &amp; Visual Tricks</textarea></div>
+            <div class="field"><label>Exam Tags (comma-separated)</label><input type="text" id="cfg-cover-tags" value="SSC CGL, Railway, Banking, State Exams" /></div>
+            <div class="row-2">
+              <div class="field"><label>Author / Brand</label><input type="text" id="cfg-cover-author" value="Amit Patel" /></div>
+              <div class="field"><label>Edition / Year</label><input type="text" id="cfg-cover-edition" value="Edition 2027" /></div>
+            </div>
+            <div class="field">
+              <label>Optional Custom Cover Image</label>
+              <div class="row-2">
+                <button class="btn btn-sm" id="btn-upload-cover">🖼️ Upload BG</button>
+                <button class="btn btn-sm btn-danger" id="btn-clear-cover">Remove BG</button>
+              </div>
+              <input type="file" id="input-cover-img" accept="image/*" hidden />
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: FOOTER & HEADER -->
+        <section class="tab-pane" id="tab-footer">
+          <div class="ctrl-card">
+            <h3 class="ctrl-card-title">Footer Placement Rules</h3>
+            <div class="field">
+              <label for="cfg-ft-mode">Where should footer appear?</label>
+              <select id="cfg-ft-mode">
+                <option value="all-no-cover" selected>Every Page (except Cover)</option>
+                <option value="all">All Pages (including Cover)</option>
+                <option value="first-content">First Content Page Only</option>
+                <option value="last">Last Page Only</option>
+                <option value="first-and-last">First &amp; Last Page Only</option>
+                <option value="custom">Custom Manual Page Numbers</option>
+                <option value="none">Hide Footer Everywhere</option>
+              </select>
+            </div>
+            <div class="field" id="ft-custom-pages-wrap" style="display:none;">
+              <label for="cfg-ft-pages">Manual Page Numbers (e.g. <code>1, 3, 5-7, last</code>)</label>
+              <input type="text" id="cfg-ft-pages" placeholder="2, 4, 6-8, last" value="2, 4, last" />
+            </div>
+            <div class="field">
+              <label for="cfg-ft-style">Footer Visual Style</label>
+              <select id="cfg-ft-style">
+                <option value="style-pills" selected>Soft Bar with Link Pills</option>
+                <option value="style-minimal">Minimal Line</option>
+                <option value="style-bar">Solid Accent Footer Bar</option>
+              </select>
+            </div>
+            <div class="toggle-row"><span>Show Page Number</span><input type="checkbox" id="cfg-pg-num-on" checked /></div>
+            <div class="field" style="margin-top:4px;">
+              <label for="cfg-pg-num-fmt">Page Number Format</label>
+              <select id="cfg-pg-num-fmt">
+                <option value="page-of">Page 2 of 10</option>
+                <option value="slash">2 / 10</option>
+                <option value="num">2</option>
+              </select>
+            </div>
+            <p class="ctrl-hint">Tip: You can also click the <strong>Footer</strong> / <strong>Header</strong> / <strong>Banner</strong> pill right above any page in the preview to override it manually!</p>
+          </div>
+
+          <div class="ctrl-card">
+            <h3 class="ctrl-card-title">Social &amp; App Links</h3>
+            <div class="toggle-row"><span>Telegram Link</span><input type="checkbox" id="ft-tg-on" checked /></div>
+            <div class="row-2" style="margin-bottom:6px;">
+              <input type="text" id="ft-tg-label" value="Join Telegram" placeholder="Label" />
+              <input type="url" id="ft-tg-url" value="https://t.me/yourchannel" placeholder="https://t.me/..." />
+            </div>
+
+            <div class="toggle-row"><span>Mobile App Link</span><input type="checkbox" id="ft-app-on" checked /></div>
+            <div class="row-2" style="margin-bottom:6px;">
+              <input type="text" id="ft-app-label" value="Get App" placeholder="Label" />
+              <input type="url" id="ft-app-url" value="https://play.google.com/store" placeholder="https://play.google..." />
+            </div>
+
+            <div class="toggle-row"><span>YouTube Link</span><input type="checkbox" id="ft-yt-on" checked /></div>
+            <div class="row-2" style="margin-bottom:6px;">
+              <input type="text" id="ft-yt-label" value="YouTube Classes" placeholder="Label" />
+              <input type="url" id="ft-yt-url" value="https://youtube.com/@yourchannel" placeholder="https://youtube.com/..." />
+            </div>
+
+            <div class="toggle-row"><span>Brand / Website Text</span><input type="checkbox" id="ft-brand-on" /></div>
+            <div class="row-2">
+              <input type="text" id="ft-brand-label" value="MyAcademy.in" placeholder="Brand" />
+              <input type="url" id="ft-brand-url" value="" placeholder="Optional URL" />
+            </div>
+          </div>
+
+          <div class="ctrl-card">
+            <h3 class="ctrl-card-title">Running Header</h3>
+            <div class="toggle-row"><span>Show Running Header</span><input type="checkbox" id="cfg-hdr-enabled" checked /></div>
+            <div class="field" style="margin-top:5px;">
+              <label for="cfg-hdr-text">Left Header Text</label>
+              <input type="text" id="cfg-hdr-text" value="Competitive Exam Master Handbook" />
+            </div>
+            <div class="toggle-row"><span>Show Active Chapter Name (right)</span><input type="checkbox" id="cfg-hdr-chap" checked /></div>
+          </div>
+        </section>
+
+        <!-- TAB 6: PROMOTIONAL BANNERS -->
+        <section class="tab-pane" id="tab-banners">
+          <div class="ctrl-card">
+            <h3 class="ctrl-card-title">
+              <span>Promotional Banners</span>
+              <button class="btn btn-xs btn-primary" id="btn-add-banner">+ New Banner</button>
+            </h3>
+            <p class="ctrl-hint" style="margin-bottom:9px;">Add clickable course promos, batch announcements, Telegram join strips, or custom image banners — place on any page rule or exact page numbers.</p>
+            <div id="banners-list"></div>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- CENTER LIVE PREVIEW -->
+    <section class="center-panel">
+      <div class="preview-toolbar">
+        <div class="zoom-group">
+          <button class="btn btn-xs" id="btn-zoom-out">−</button>
+          <span id="zoom-val" style="min-width:40px;text-align:center;font-weight:600;">78%</span>
+          <button class="btn btn-xs" id="btn-zoom-in">+</button>
+          <button class="btn btn-xs" id="btn-zoom-fit">Fit</button>
+        </div>
+        <div class="preview-tip">✏️ Click any text/cell to edit inline • Click any image to resize • Click Index links to jump</div>
+        <button class="btn btn-xs" id="btn-repaginate">↻ Refresh Pages</button>
+      </div>
+
+      <div class="preview-scroll" id="preview-scroll">
+        <div class="pages-zoom-wrap" id="pages-zoom-wrap">
+          <div class="pages-container" id="pages-container"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT INDEX & ANALYTICS PANEL -->
+    <aside class="right-panel">
+      <div class="right-head">
+        <span>📑 Index &amp; Stats</span>
+        <span style="font-size:10.5px;color:#93c5fd;" id="read-time-badge">0 min read</span>
+      </div>
+      <div class="right-scroll">
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-box-val" id="rs-words">0</div><div class="stat-box-lbl">Total Words</div></div>
+          <div class="stat-box"><div class="stat-box-val" id="rs-pages">0</div><div class="stat-box-lbl">Total Pages</div></div>
+          <div class="stat-box"><div class="stat-box-val" id="rs-tables">0</div><div class="stat-box-lbl">Tables</div></div>
+          <div class="stat-box"><div class="stat-box-val" id="rs-images">0</div><div class="stat-box-lbl">Images / Figs</div></div>
+        </div>
+
+        <div class="ctrl-card" style="padding:9px;">
+          <h4 class="ctrl-card-title" style="margin-bottom:6px;">Chapter Word Count</h4>
+          <div id="chapter-wc-list"></div>
+        </div>
+
+        <div class="ctrl-card" style="padding:9px;">
+          <h4 class="ctrl-card-title" style="margin-bottom:6px;">Clickable Index Map</h4>
+          <div class="nav-toc-list" id="right-toc-list"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- FLOATING IMAGE TOOLBAR -->
+  <div class="floating-toolbar" id="img-toolbar">
+    <span style="font-weight:700;font-size:11.5px;color:#c7d2fe;">🖼️ Image</span>
+    <label>Width <input type="range" id="it-width" min="15" max="100" step="2" value="75" /><span id="it-width-val">75%</span></label>
+    <select id="it-align" style="width:82px;padding:3px 5px;font-size:11px;">
+      <option value="center">Center</option>
+      <option value="left">Left</option>
+      <option value="right">Right</option>
+    </select>
+    <input type="text" id="it-caption" placeholder="Caption (optional)" />
+    <button class="btn btn-xs" id="it-replace">Replace</button>
+    <button class="btn btn-xs btn-danger" id="it-delete">Delete</button>
+    <button class="btn btn-xs" id="it-close">✕</button>
+    <input type="file" id="it-replace-input" accept="image/*" hidden />
+  </div>
+
+  <!-- FIND & REPLACE MODAL -->
+  <div class="modal-backdrop" id="modal-find">
+    <div class="modal-box" style="max-width:420px;">
+      <div class="modal-head"><span>🔍 Find &amp; Replace</span><button class="btn btn-xs" data-close="modal-find">✕</button></div>
+      <div class="modal-body">
+        <div class="field"><label>Find text</label><input type="text" id="fr-find" placeholder="e.g. Synomyms" /></div>
+        <div class="field"><label>Replace with</label><input type="text" id="fr-replace" placeholder="e.g. Synonyms" /></div>
+        <div class="toggle-row"><span>Case-sensitive</span><input type="checkbox" id="fr-case" /></div>
+        <div id="fr-status" style="margin-top:8px;font-size:11.5px;color:#a7f3d0;"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-sm" data-close="modal-find">Close</button>
+        <button class="btn btn-sm btn-primary" id="btn-do-replace">Replace All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEPLOY / PRINT HELP MODAL -->
+  <div class="modal-backdrop" id="modal-deploy">
+    <div class="modal-box">
+      <div class="modal-head"><span>🚀 GitHub Pages &amp; Vercel Deployment Guide</span><button class="btn btn-xs" data-close="modal-deploy">✕</button></div>
+      <div class="modal-body">
+        <p><strong>Zero npm dependencies • Zero build step!</strong> This app never runs <code>postcss</code> or bundlers — so no <code>ETARGET</code> build errors.</p>
+        <p><strong>Option 1 — GitHub Pages only (for .docx upload):</strong></p>
+        <ol style="padding-left:18px;margin-top:4px;">
+          <li>Upload all repo files to GitHub root.</li>
+          <li>Go to <strong>Settings → Pages → Source: Deploy from branch → main / (root)</strong>.</li>
+          <li>Live! Drag &amp; drop any <code>.docx</code> directly in browser.</li>
+        </ol>
+        <p style="margin-top:10px;"><strong>Option 2 — GitHub + Vercel (for direct Google Docs links):</strong></p>
+        <ol style="padding-left:18px;margin-top:4px;">
+          <li>Import the same GitHub repo on Vercel (Framework: <strong>Other</strong>, Build Command: empty).</li>
+          <li>Click <strong>Deploy</strong>. Both the app and <code>/api/fetch-gdoc</code> serverless proxy go live automatically.</li>
+          <li>Set your Google Doc to <strong>Anyone with the link → Viewer</strong>, paste the URL, and click <strong>Fetch</strong>!</li>
+        </ol>
+        <p style="margin-top:10px;"><strong>Best PDF Export Settings (Chrome / Edge / Brave):</strong></p>
+        <ul style="padding-left:18px;margin-top:4px;">
+          <li>Destination: <strong>Save as PDF</strong></li>
+          <li>Margins: <strong>None</strong></li>
+          <li>Enable <strong>Background graphics</strong>, disable browser Headers &amp; footers.</li>
+          <li>All <strong>Hindi Devanagari matras, math symbols, internal Index jumps, and Telegram/App/YouTube links</strong> remain crisp &amp; clickable!</li>
+        </ul>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-sm btn-primary" data-close="modal-deploy">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OFFSCREEN MEASUREMENT STAGE -->
+  <div id="measure-stage"></div>
+
+  <!-- TOASTS -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Stable pinned JSZip CDN for client-side .docx parsing -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="sample-data.js"></script>
+  <script src="docx-parser.js"></script>
+  <script src="paginator.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
