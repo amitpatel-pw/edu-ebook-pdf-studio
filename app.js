@@ -58,6 +58,7 @@
     themeId: "royal",
     zoom: 0.78,
     selectedImg: null, // { chapterId, blockId }
+    selectedBlk: null, // { chapterId, blockId }
     pageOverrides: {}, // { [pageNum]: { footer?: bool, header?: bool, hideBanners?: bool } }
     lastResult: null,
     config: {
@@ -85,13 +86,14 @@
         splitTables: true,
         chapterBreak: true,
         compactVocab: true,
-        cleanWs: true
+        cleanWs: true,
+        splitBy: "h1"
       },
       toc: {
         enabled: true,
         showWordCount: true,
         title: "Table of Contents",
-        depth: 2
+        depth: 3
       },
       cover: {
         enabled: true,
@@ -227,14 +229,22 @@
     }
     state.chapters.forEach((ch, idx) => {
       const wc = ch.blocks.reduce((sum, b) => sum + window.DocxStudioParser.countWords(window.DocxStudioParser.blockPlainText(b)), 0);
+      const h1Cnt = ch.blocks.filter((b) => b.type === "heading" && b.level === 1).length;
+      const h2Cnt = ch.blocks.filter((b) => b.type === "heading" && b.level <= 2).length;
+      const canSplitH1 = h1Cnt >= 2;
+      const canSplitH2 = !canSplitH1 && h2Cnt >= 2;
+      const splitBtn = canSplitH1
+        ? `<button class="btn btn-xs" data-ch-act="split1" data-idx="${idx}" title="Split into ${h1Cnt} chapters by H1">✂${h1Cnt}</button>`
+        : (canSplitH2 ? `<button class="btn btn-xs" data-ch-act="split2" data-idx="${idx}" title="Split into ${h2Cnt} chapters by H2 topics">✂${h2Cnt}</button>` : "");
       const item = document.createElement("div");
       item.className = "chapter-item";
       item.innerHTML = `
         <div class="chapter-item-info">
           <div class="chapter-item-title" title="${window.DocxStudioParser.escapeHtml(ch.title)}">${idx + 1}. ${window.DocxStudioParser.escapeHtml(ch.title)}</div>
-          <div class="chapter-item-meta">${wc.toLocaleString()} words • ${ch.hasHindi ? "EN+HI" : "EN"} • ${window.DocxStudioParser.escapeHtml(ch.sourceName || "DOCX")}</div>
+          <div class="chapter-item-meta">${wc.toLocaleString()} w • ${h2Cnt} head • ${ch.hasHindi ? "EN+HI" : "EN"}</div>
         </div>
         <div class="chapter-actions">
+          ${splitBtn}
           <button class="btn btn-xs" data-ch-act="up" data-idx="${idx}" ${idx === 0 ? "disabled" : ""} title="Move up">↑</button>
           <button class="btn btn-xs" data-ch-act="down" data-idx="${idx}" ${idx === state.chapters.length - 1 ? "disabled" : ""} title="Move down">↓</button>
           <button class="btn btn-xs btn-danger" data-ch-act="del" data-idx="${idx}" title="Remove">✕</button>
@@ -246,27 +256,65 @@
   function renderTypoChecks() {
     const issues = window.DocxStudioParser.detectHeadingTypos(state.chapters);
     const el = $("typo-list");
-    if (!issues.length) {
-      el.innerHTML = `<p class="ctrl-hint">✅ All headings look clean.</p>`;
+    el.innerHTML = "";
+    if (issues.length) {
+      issues.forEach((iss) => {
+        const chip = document.createElement("div");
+        chip.className = "typo-chip";
+        chip.innerHTML = `<span>“<strong>${window.DocxStudioParser.escapeHtml(iss.wrong)}</strong>” → <strong>${window.DocxStudioParser.escapeHtml(iss.right)}</strong></span><button class="btn btn-xs btn-primary">Fix</button>`;
+        chip.querySelector("button").addEventListener("click", () => {
+          const ch = state.chapters.find((c) => c.id === iss.chapterId);
+          const blk = ch && ch.blocks.find((b) => b.id === iss.blockId);
+          if (blk) {
+            const re = new RegExp(`\\b${iss.wrong}\\b`, "i");
+            blk.text = blk.text.replace(re, iss.right);
+            blk.html = window.DocxStudioParser.escapeHtml(blk.text);
+            toast(`Fixed heading → "${blk.text}"`, "ok");
+            renderAll();
+          }
+        });
+        el.appendChild(chip);
+      });
+    }
+
+    // Populate Detected Headings Inspector
+    const hiList = $("heading-inspector-list");
+    const hiCnt = $("hi-count");
+    if (!hiList || !hiCnt) return;
+    const allHeads = [];
+    for (const ch of state.chapters) {
+      for (const b of ch.blocks) {
+        if (b.type === "heading") allHeads.push({ chId: ch.id, blk: b });
+      }
+    }
+    hiCnt.textContent = String(allHeads.length);
+    hiList.innerHTML = "";
+    if (!allHeads.length) {
+      hiList.innerHTML = `<p class="ctrl-hint">No headings detected yet. Click any line in the preview and press <strong>Make H1/H2</strong>.</p>`;
       return;
     }
-    el.innerHTML = "";
-    issues.forEach((iss) => {
-      const chip = document.createElement("div");
-      chip.className = "typo-chip";
-      chip.innerHTML = `<span>“<strong>${window.DocxStudioParser.escapeHtml(iss.wrong)}</strong>” → <strong>${window.DocxStudioParser.escapeHtml(iss.right)}</strong></span><button class="btn btn-xs btn-primary">Fix</button>`;
-      chip.querySelector("button").addEventListener("click", () => {
-        const ch = state.chapters.find((c) => c.id === iss.chapterId);
-        const blk = ch && ch.blocks.find((b) => b.id === iss.blockId);
-        if (blk) {
-          const re = new RegExp(`\\b${iss.wrong}\\b`, "i");
-          blk.text = blk.text.replace(re, iss.right);
-          blk.html = window.DocxStudioParser.escapeHtml(blk.text);
-          toast(`Fixed heading → "${blk.text}"`, "ok");
-          renderAll();
-        }
+    allHeads.forEach(({ chId, blk }) => {
+      const row = document.createElement("div");
+      row.className = "hi-row";
+      row.innerHTML = `
+        <button class="hi-badge lvl-${blk.level}" title="Click to cycle H1 → H2 → H3">H${blk.level}</button>
+        <span class="hi-text" title="${window.DocxStudioParser.escapeHtml(blk.text)}">${window.DocxStudioParser.escapeHtml(blk.text)}</span>
+        <button class="hi-demote" title="Convert back to normal paragraph">✕</button>`;
+      row.querySelector(".hi-badge").addEventListener("click", () => {
+        blk.level = blk.level >= 3 ? 1 : blk.level + 1;
+        renderAll();
       });
-      el.appendChild(chip);
+      row.querySelector(".hi-text").addEventListener("click", () => {
+        const t = document.getElementById(`sec-${blk.id}`);
+        if (t) t.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+      row.querySelector(".hi-demote").addEventListener("click", () => {
+        blk.type = "paragraph";
+        blk.html = window.DocxStudioParser.escapeHtml(blk.text || "");
+        delete blk.level;
+        renderAll();
+      });
+      hiList.appendChild(row);
     });
   }
 
@@ -508,6 +556,17 @@
   }
 
   function bindInlineEditing(container) {
+    container.querySelectorAll("[data-edit='heading'], [data-edit='html']").forEach((el) => {
+      el.addEventListener("focus", () => {
+        const ch = state.chapters.find((c) => c.id === el.dataset.chapterId);
+        const blk = ch && ch.blocks.find((b) => b.id === el.dataset.blockId);
+        if (!blk || (blk.type !== "paragraph" && blk.type !== "heading")) return;
+        state.selectedBlk = { chapterId: ch.id, blockId: blk.id };
+        const tb = $("blk-toolbar");
+        if (tb) tb.classList.add("show");
+      });
+    });
+
     container.querySelectorAll("[data-edit]").forEach((el) => {
       el.addEventListener("blur", () => {
         const ch = state.chapters.find((c) => c.id === el.dataset.chapterId);
@@ -577,8 +636,11 @@
       try {
         const buf = await file.arrayBuffer();
         const result = await window.DocxStudioParser.parseDocxArrayBuffer(buf, file.name, state.config.smart);
-        state.chapters.push(result.chapter);
-        added += 1;
+        const importedChs = result.chapters && result.chapters.length ? result.chapters : [result.chapter];
+        state.chapters.push(...importedChs);
+        added += importedChs.length;
+        const hc = result.meta.headingCounts || { h1: 0, h2: 0, h3: 0 };
+        var lastHeadSummary = `${hc.h1} H1 / ${hc.h2} H2 / ${hc.h3} H3` + (result.meta.tableBannerHeadings ? ` (${result.meta.tableBannerHeadings} from banner tables)` : "");
         if (result.meta.hasHindi) hindiFound = true;
         emfCount += result.meta.unsupportedImages;
       } catch (err) {
@@ -588,19 +650,19 @@
     }
 
     if (added > 0) {
-      const notes = [`Imported <strong>${added}</strong> chapter(s).`];
-      if (hindiFound) notes.push("Hindi/Devanagari detected — Noto Sans Devanagari pairing active.");
-      if (emfCount > 0) notes.push(`${emfCount} EMF/WMF graphic(s) flagged — click them to replace with PNG/JPG.`);
+      const notes = [`Imported <strong>${added}</strong> chapter(s)`];
+      if (typeof lastHeadSummary !== "undefined") notes.push(`• Detected <strong>${lastHeadSummary}</strong>.`);
+      if (hindiFound) notes.push("Hindi/Devanagari font pairing active.");
+      if (emfCount > 0) notes.push(`${emfCount} EMF/WMF graphic(s) flagged — click to replace.`);
       status.innerHTML = `<div class="notice-box notice-ok">✅ ${notes.join(" ")}</div>`;
-      // Update cover title if replacing empty book
-      if (state.chapters.length === added && added === 1) {
+      if (state.chapters.length === added && added >= 1) {
         state.config.cover.title = state.chapters[0].title;
         state.config.header.text = state.chapters[0].title;
         $("cfg-cover-title").value = state.config.cover.title;
         $("cfg-hdr-text").value = state.config.header.text;
       }
       renderAll();
-      toast(`Loaded ${added} DOCX chapter(s)`, "ok");
+      toast(`Loaded ${added} chapter(s) & synced Index!`, "ok");
     }
   }
 
@@ -644,8 +706,10 @@
       }
       const buf = await resp.arrayBuffer();
       const result = await window.DocxStudioParser.parseDocxArrayBuffer(buf, `GoogleDoc-${docId.slice(0, 6)}.docx`, state.config.smart);
-      state.chapters.push(result.chapter);
-      status.innerHTML = `<div class="notice-box notice-ok">✅ Imported "${window.DocxStudioParser.escapeHtml(result.chapter.title)}" (${result.meta.wordCount} words).</div>`;
+      const importedChs = result.chapters && result.chapters.length ? result.chapters : [result.chapter];
+      state.chapters.push(...importedChs);
+      const hc = result.meta.headingCounts || { h1: 0, h2: 0, h3: 0 };
+      status.innerHTML = `<div class="notice-box notice-ok">✅ Imported <strong>${importedChs.length} chapter(s)</strong> (${result.meta.wordCount} words • ${hc.h1} H1 / ${hc.h2} H2 / ${hc.h3} H3).</div>`;
       toast("Google Doc imported!", "ok");
       renderAll();
     } catch (err) {
@@ -822,6 +886,7 @@ body { background: #1e293b !important; padding: 24px 0 !important; }
     $("sm-answers").checked = sm.autoAnswers; $("sm-keep-next").checked = sm.keepWithNext;
     $("sm-split-tables").checked = sm.splitTables; $("sm-chapter-break").checked = sm.chapterBreak;
     $("sm-compact-vocab").checked = sm.compactVocab; $("sm-clean-ws").checked = sm.cleanWs;
+    if ($("cfg-split-by")) $("cfg-split-by").value = sm.splitBy || "h1";
 
     $("cfg-toc-enabled").checked = state.config.toc.enabled;
     $("cfg-toc-wc").checked = state.config.toc.showWordCount;
@@ -906,6 +971,13 @@ body { background: #1e293b !important; padding: 24px 0 !important; }
         [state.chapters[idx - 1], state.chapters[idx]] = [state.chapters[idx], state.chapters[idx - 1]];
       } else if (act === "down" && idx < state.chapters.length - 1) {
         [state.chapters[idx + 1], state.chapters[idx]] = [state.chapters[idx], state.chapters[idx + 1]];
+      } else if (act === "split1" || act === "split2") {
+        const lvl = act === "split1" ? 1 : 2;
+        const parts = window.DocxStudioParser.splitExistingChapter(state.chapters[idx], lvl);
+        if (parts.length > 1) {
+          state.chapters.splice(idx, 1, ...parts);
+          toast(`Split into ${parts.length} chapters!`, "ok");
+        }
       } else if (act === "del") {
         state.chapters.splice(idx, 1);
       }
@@ -976,6 +1048,7 @@ body { background: #1e293b !important; padding: 24px 0 !important; }
     bindVal("sm-answers", "smart.autoAnswers"); bindVal("sm-keep-next", "smart.keepWithNext");
     bindVal("sm-split-tables", "smart.splitTables"); bindVal("sm-chapter-break", "smart.chapterBreak");
     bindVal("sm-compact-vocab", "smart.compactVocab"); bindVal("sm-clean-ws", "smart.cleanWs");
+    bindVal("cfg-split-by", "smart.splitBy");
 
     bindVal("cfg-toc-enabled", "toc.enabled"); bindVal("cfg-toc-wc", "toc.showWordCount");
     bindVal("cfg-toc-title", "toc.title"); bindVal("cfg-toc-depth", "toc.depth", Number);
@@ -1046,8 +1119,9 @@ body { background: #1e293b !important; padding: 24px 0 !important; }
           }
         }
       }
+      const promoted = window.DocxStudioParser.reDetectHeadingsInChapters(state.chapters);
       renderAll();
-      toast(`Smart alignment re-applied (${cleaned} blocks cleaned).`, "ok");
+      toast(`Smart alignment complete (${promoted} heading(s) promoted, ${cleaned} blocks cleaned).`, "ok");
     });
 
     // Zoom controls
@@ -1110,9 +1184,43 @@ body { background: #1e293b !important; padding: 24px 0 !important; }
       $("img-toolbar").classList.remove("show");
       document.querySelectorAll(".eb-img-wrap.selected").forEach((x) => x.classList.remove("selected"));
     });
+    // Floating Block Level Toolbar actions
+    const blkTb = $("blk-toolbar");
+    if (blkTb) {
+      blkTb.querySelectorAll("[data-bt-lvl]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!state.selectedBlk) return;
+          const ch = state.chapters.find((c) => c.id === state.selectedBlk.chapterId);
+          const blk = ch && ch.blocks.find((b) => b.id === state.selectedBlk.blockId);
+          if (!blk) return;
+          const lvl = parseInt(btn.dataset.btLvl, 10);
+          const plain = window.DocxStudioParser.stripTags(blk.text || blk.html || "").trim();
+          if (lvl === 0) {
+            blk.type = "paragraph";
+            blk.html = window.DocxStudioParser.escapeHtml(plain);
+            delete blk.level;
+            toast("Converted to normal paragraph.");
+          } else {
+            blk.type = "heading";
+            blk.level = lvl;
+            blk.text = plain;
+            blk.html = window.DocxStudioParser.escapeHtml(plain);
+            toast(`Set as H${lvl} Heading — Index updated!`, "ok");
+          }
+          blkTb.classList.remove("show");
+          renderAll();
+        });
+      });
+      $("bt-close").addEventListener("click", () => blkTb.classList.remove("show"));
+    }
+
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".eb-img-wrap") && !e.target.closest("#img-toolbar")) {
         $("img-toolbar").classList.remove("show");
+      }
+      if (!e.target.closest("[data-edit='heading'], [data-edit='html']") && !e.target.closest("#blk-toolbar")) {
+        const btb = $("blk-toolbar");
+        if (btb) btb.classList.remove("show");
       }
     });
 

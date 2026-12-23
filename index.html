@@ -66,6 +66,14 @@
               <div class="dz-sub">Multiple chapters supported • Tables, Images, Hindi &amp; Math preserved</div>
             </div>
             <input type="file" id="input-docx" accept=".docx,.doc" multiple hidden />
+            <div class="field" style="margin-top:8px;">
+              <label for="cfg-split-by">Complete doc heading split</label>
+              <select id="cfg-split-by">
+                <option value="h1" selected>Auto-split by Chapter / H1 headings</option>
+                <option value="h2">Split by Topic / H2 headings</option>
+                <option value="none">Keep entire doc as 1 chapter</option>
+              </select>
+            </div>
             <div class="row-2" style="margin-top:8px;">
               <button class="btn btn-sm" id="btn-load-demo">🔄 Load Sample Book</button>
               <button class="btn btn-sm btn-danger" id="btn-clear-book">🗑️ Clear All</button>
@@ -242,8 +250,8 @@
               <label for="cfg-toc-depth">Heading Depth in Index</label>
               <select id="cfg-toc-depth">
                 <option value="1">H1 (Chapters only)</option>
-                <option value="2" selected>H1 + H2 (Chapters &amp; Topics)</option>
-                <option value="3">H1 + H2 + H3 (All Sub-topics)</option>
+                <option value="2">H1 + H2 (Chapters &amp; Topics)</option>
+                <option value="3" selected>H1 + H2 + H3 (All Sub-topics)</option>
               </select>
             </div>
           </div>
@@ -271,9 +279,13 @@
             </div>
           </div>
 
-          <div class="ctrl-card" id="typo-card">
-            <h3 class="ctrl-card-title">Smart Heading Checks</h3>
-            <div id="typo-list"><p class="ctrl-hint">No issues detected.</p></div>
+          <div class="ctrl-card" id="heading-inspector-card">
+            <h3 class="ctrl-card-title">
+              <span>Detected Headings (<span id="hi-count">0</span>)</span>
+              <span style="font-size:9.5px;font-weight:500;color:#94a3b8;text-transform:none;">Click badge to change level</span>
+            </h3>
+            <div id="typo-list"></div>
+            <div class="hi-list" id="heading-inspector-list"></div>
           </div>
         </section>
 
@@ -463,6 +475,16 @@
     <button class="btn btn-xs btn-danger" id="it-delete">Delete</button>
     <button class="btn btn-xs" id="it-close">✕</button>
     <input type="file" id="it-replace-input" accept="image/*" hidden />
+  </div>
+
+  <!-- FLOATING TEXT/HEADING TOOLBAR -->
+  <div class="floating-toolbar" id="blk-toolbar">
+    <span style="font-weight:700;font-size:11.5px;color:#c7d2fe;">¶ Block</span>
+    <button class="btn btn-xs" data-bt-lvl="1" title="Convert to Chapter Heading (H1)">Make H1</button>
+    <button class="btn btn-xs" data-bt-lvl="2" title="Convert to Topic Heading (H2)">Make H2</button>
+    <button class="btn btn-xs" data-bt-lvl="3" title="Convert to Sub-topic (H3)">Make H3</button>
+    <button class="btn btn-xs" data-bt-lvl="0" title="Convert back to normal paragraph">Normal</button>
+    <button class="btn btn-xs" id="bt-close">✕</button>
   </div>
 
   <!-- FIND & REPLACE MODAL -->

@@ -220,7 +220,7 @@
       if (block.level === 1) {
         const badge = document.createElement("div");
         badge.className = "eb-chapter-badge";
-        badge.textContent = `Chapter ${chapterIdx + 1}`;
+        badge.textContent = block._badgeLabel || `Chapter ${chapterIdx + 1}`;
         div.appendChild(badge);
       }
       const h = document.createElement(tag);
@@ -542,8 +542,15 @@
       curPage.usedH += h;
     }
 
+    let runningH1Num = 0;
     chapters.forEach((ch, chIdx) => {
       curChapterTitle = ch.title;
+      (ch.blocks || []).forEach((blk) => {
+        if (blk.type === "heading" && blk.level === 1) {
+          runningH1Num += 1;
+          blk._badgeLabel = `Chapter ${runningH1Num}`;
+        }
+      });
       if (chIdx === 0 || cfg.smart.chapterBreak) {
         startNewPage(ch.title);
       } else if (curPage && curPage.usedH > maxBodyPx * 0.85) {
@@ -660,6 +667,10 @@
 
         if (blk.type === "heading") {
           headingPageMap[blk.id] = contentPages.length - 1; // 0-based index into contentPages
+          if (blk.level === 1) {
+            curChapterTitle = blk.text || curChapterTitle;
+            curPage.chapterTitle = curChapterTitle;
+          }
         }
 
         addNodeToCurrent(el, h);

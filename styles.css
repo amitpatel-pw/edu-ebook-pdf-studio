@@ -1454,3 +1454,58 @@ input[type="color"] {
     print-color-adjust: exact !important;
   }
 }
+
+
+/* ================= HEADING INSPECTOR (v3) ================= */
+.hi-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 250px;
+  overflow-y: auto;
+  margin-top: 7px;
+  padding-right: 2px;
+}
+.hi-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #0d1526;
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+  padding: 4px 6px;
+  font-size: 11px;
+}
+.hi-badge {
+  flex-shrink: 0;
+  border: none;
+  border-radius: 4px;
+  padding: 1.5px 5px;
+  font-size: 9.5px;
+  font-weight: 800;
+  cursor: pointer;
+  color: #fff;
+  background: #4f46e5;
+  font-family: inherit;
+}
+.hi-badge.lvl-2 { background: #0f766e; }
+.hi-badge.lvl-3 { background: #475569; }
+.hi-text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #e2e8f0;
+  cursor: pointer;
+}
+.hi-text:hover { color: #93c5fd; }
+.hi-demote {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 11px;
+  padding: 0 3px;
+}
+.hi-demote:hover { color: #fca5a5; }
