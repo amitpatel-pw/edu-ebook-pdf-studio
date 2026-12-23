@@ -222,10 +222,49 @@
   }
 
   function buildWatermarkHtml(cfg) {
-    if (!cfg.watermark.enabled || !cfg.watermark.text) return "";
+    const wm = cfg.watermark || {};
+    if (!wm.enabled) return "";
+    const kind = wm.kind || "text";
+    const opacity = wm.opacity != null ? wm.opacity : 0.08;
+    const angle = wm.angle != null ? wm.angle : -32;
+    const pos = wm.position || "center";
+    const layerCls = wm.layer === "front" ? "wm-front" : "";
+    const repeat = wm.repeat === "tile" ? "tile" : "single";
+
+    if (kind === "image") {
+      if (!wm.imgSrc) return "";
+      const imgSize = Math.max(10, Math.min(100, Number(wm.imgSize) || 50));
+      if (repeat === "tile") {
+        const cols = imgSize >= 45 ? 2 : (imgSize >= 28 ? 2 : 3);
+        const rows = imgSize >= 45 ? 3 : 4;
+        const count = cols * rows;
+        const cellW = Math.min(92, Math.max(30, Math.round(imgSize * 1.35)));
+        const tileHtml = `<img class="wm-img" src="${esc(wm.imgSrc)}" alt="" style="width:${cellW}%;opacity:${opacity};transform:rotate(${angle}deg);" />`;
+        return `
+          <div class="ebook-watermark wm-tiled ${layerCls}" style="grid-template-columns:repeat(${cols}, 1fr);grid-template-rows:repeat(${rows}, 1fr);">
+            ${tileHtml.repeat(count)}
+          </div>`;
+      }
+      return `
+        <div class="ebook-watermark wm-pos-${esc(pos)} ${layerCls}">
+          <img class="wm-img" src="${esc(wm.imgSrc)}" alt="" style="width:${imgSize}%;opacity:${opacity};transform:rotate(${angle}deg);" />
+        </div>`;
+    }
+
+    // Text watermark (single or tiled)
+    if (!wm.text) return "";
+    const txtSize = wm.size || 42;
+    if (repeat === "tile") {
+      const tileTxtSize = Math.max(14, Math.round(txtSize * 0.55));
+      const tileSpan = `<span style="opacity:${opacity};font-size:${tileTxtSize}pt;transform:rotate(${angle}deg);color:${cfg.style.primary};">${esc(wm.text)}</span>`;
+      return `
+        <div class="ebook-watermark wm-tiled ${layerCls}" style="grid-template-columns:repeat(2, 1fr);grid-template-rows:repeat(4, 1fr);">
+          ${tileSpan.repeat(8)}
+        </div>`;
+    }
     return `
-      <div class="ebook-watermark">
-        <span style="opacity:${cfg.watermark.opacity};font-size:${cfg.watermark.size}pt;transform:rotate(${cfg.watermark.angle}deg);color:${cfg.style.primary};">${esc(cfg.watermark.text)}</span>
+      <div class="ebook-watermark wm-pos-${esc(pos)} ${layerCls}">
+        <span style="opacity:${opacity};font-size:${txtSize}pt;transform:rotate(${angle}deg);color:${cfg.style.primary};">${esc(wm.text)}</span>
       </div>`;
   }
 

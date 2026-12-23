@@ -622,7 +622,7 @@ input[type="color"] {
   print-color-adjust: exact;
 }
 
-/* Watermark layer */
+/* Watermark layer (Text & Image / Logo) */
 .ebook-watermark {
   position: absolute;
   inset: 0;
@@ -632,7 +632,18 @@ input[type="color"] {
   pointer-events: none;
   z-index: 1;
   overflow: hidden;
+  padding: 12mm;
 }
+.ebook-watermark.wm-front {
+  z-index: 4;
+  mix-blend-mode: multiply;
+}
+.ebook-watermark.wm-pos-top-left     { align-items: flex-start; justify-content: flex-start; }
+.ebook-watermark.wm-pos-top-right    { align-items: flex-start; justify-content: flex-end; }
+.ebook-watermark.wm-pos-bottom-left  { align-items: flex-end;   justify-content: flex-start; }
+.ebook-watermark.wm-pos-bottom-right { align-items: flex-end;   justify-content: flex-end; }
+.ebook-watermark.wm-pos-center       { align-items: center;     justify-content: center; }
+
 .ebook-watermark span {
   font-family: var(--book-font-heading);
   font-weight: 800;
@@ -640,6 +651,47 @@ input[type="color"] {
   letter-spacing: 0.14em;
   white-space: nowrap;
   user-select: none;
+}
+.ebook-watermark .wm-img {
+  max-width: 96%;
+  max-height: 92%;
+  height: auto;
+  display: block;
+  object-fit: contain;
+  user-select: none;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.ebook-watermark.wm-tiled {
+  display: grid;
+  gap: 14mm 8mm;
+  align-items: center;
+  justify-items: center;
+  padding: 10mm;
+}
+.ebook-watermark.wm-tiled .wm-img {
+  max-width: 92%;
+  max-height: 92%;
+}
+.ebook-watermark.wm-tiled span {
+  font-size: inherit;
+}
+.wm-thumb-preview {
+  margin-top: 7px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 7px;
+  padding: 6px;
+  background: repeating-conic-gradient(#1e293b 0% 25%, #0f172a 0% 50%) 50% / 12px 12px;
+  max-height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wm-thumb-preview img {
+  max-width: 100%;
+  max-height: 96px;
+  display: block;
+  object-fit: contain;
 }
 
 /* Running header inside page */

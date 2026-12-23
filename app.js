@@ -130,7 +130,13 @@
       },
       watermark: {
         enabled: false,
+        kind: "text",
         text: "EDUCATIONAL NOTES",
+        imgSrc: "",
+        imgSize: 50,
+        position: "center",
+        repeat: "single",
+        layer: "behind",
         opacity: 0.08,
         size: 42,
         angle: -32
@@ -905,6 +911,50 @@ body { background: #1e293b !important; padding: 24px 0 !important; }
     r.readAsDataURL(file);
   }
 
+  function updateWatermarkUi() {
+    const wm = state.config.watermark;
+    const isImg = (wm.kind || "text") === "image";
+    const isTiled = (wm.repeat || "single") === "tile";
+    const txtOpts = $("wm-text-opts");
+    const imgOpts = $("wm-img-opts");
+    const posField = $("wm-pos-field");
+    const thumbWrap = $("wm-thumb-wrap");
+    const thumbImg = $("wm-thumb-img");
+    const clearBtn = $("btn-clear-wm-img");
+    if (txtOpts) txtOpts.style.display = isImg ? "none" : "block";
+    if (imgOpts) imgOpts.style.display = isImg ? "block" : "none";
+    if (posField) posField.style.opacity = isTiled ? "0.45" : "1";
+    if ($("cfg-wm-pos")) $("cfg-wm-pos").disabled = isTiled;
+    if (thumbWrap && thumbImg) {
+      if (wm.imgSrc) {
+        thumbImg.src = wm.imgSrc;
+        thumbWrap.style.display = "flex";
+      } else {
+        thumbImg.src = "";
+        thumbWrap.style.display = "none";
+      }
+    }
+    if (clearBtn) clearBtn.style.display = wm.imgSrc ? "inline-flex" : "none";
+  }
+
+  function applyWatermarkImageFile(file) {
+    const isImgFile = file && (file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|svg)$/i.test(file.name || ""));
+    if (!isImgFile) {
+      toast("Please choose a valid PNG, JPG, WebP, or SVG image.", "err");
+      return;
+    }
+    const r = new FileReader();
+    r.onload = () => {
+      state.config.watermark.imgSrc = r.result;
+      state.config.watermark.kind = "image";
+      state.config.watermark.enabled = true;
+      syncInputsFromState();
+      renderAll();
+      toast("Image watermark applied to pages!", "ok");
+    };
+    r.readAsDataURL(file);
+  }
+
   function initThemeGrid() {
     const grid = $("theme-grid");
     grid.innerHTML = "";
@@ -978,10 +1028,20 @@ body { background: #1e293b !important; padding: 24px 0 !important; }
     $("cfg-toc-depth").value = String(state.config.toc.depth);
 
     const wm = state.config.watermark;
-    $("cfg-wm-enabled").checked = wm.enabled; $("cfg-wm-text").value = wm.text;
-    $("cfg-wm-opacity").value = wm.opacity; $("val-wm-opacity").textContent = String(wm.opacity);
-    $("cfg-wm-size").value = wm.size; $("val-wm-size").textContent = `${wm.size}pt`;
-    $("cfg-wm-angle").value = wm.angle; $("val-wm-angle").textContent = `${wm.angle}°`;
+    $("cfg-wm-enabled").checked = !!wm.enabled;
+    $("cfg-wm-kind").value = wm.kind || "text";
+    $("cfg-wm-repeat").value = wm.repeat || "single";
+    $("cfg-wm-text").value = wm.text || "";
+    $("cfg-wm-img-size").value = wm.imgSize != null ? wm.imgSize : 50;
+    $("val-wm-img-size").textContent = `${wm.imgSize != null ? wm.imgSize : 50}%`;
+    $("cfg-wm-pos").value = wm.position || "center";
+    $("cfg-wm-layer").value = wm.layer || "behind";
+    $("cfg-wm-opacity").value = wm.opacity != null ? wm.opacity : 0.08;
+    $("val-wm-opacity").textContent = String(wm.opacity != null ? wm.opacity : 0.08);
+    $("cfg-wm-size").value = wm.size || 42; $("val-wm-size").textContent = `${wm.size || 42}pt`;
+    $("cfg-wm-angle").value = wm.angle != null ? wm.angle : -32;
+    $("val-wm-angle").textContent = `${wm.angle != null ? wm.angle : -32}°`;
+    updateWatermarkUi();
 
     const c = state.config.cover;
     $("cfg-cover-enabled").checked = c.enabled; $("cfg-cover-layout").value = c.layout;
@@ -1176,10 +1236,51 @@ body { background: #1e293b !important; padding: 24px 0 !important; }
     bindVal("cfg-toc-enabled", "toc.enabled"); bindVal("cfg-toc-wc", "toc.showWordCount");
     bindVal("cfg-toc-title", "toc.title"); bindVal("cfg-toc-depth", "toc.depth", Number);
 
-    bindVal("cfg-wm-enabled", "watermark.enabled"); bindVal("cfg-wm-text", "watermark.text");
+    bindVal("cfg-wm-enabled", "watermark.enabled");
+    bindVal("cfg-wm-kind", "watermark.kind");
+    $("cfg-wm-kind").addEventListener("change", updateWatermarkUi);
+    bindVal("cfg-wm-repeat", "watermark.repeat");
+    $("cfg-wm-repeat").addEventListener("change", updateWatermarkUi);
+    bindVal("cfg-wm-text", "watermark.text");
+    bindVal("cfg-wm-img-size", "watermark.imgSize", Number, "val-wm-img-size", "%");
+    bindVal("cfg-wm-pos", "watermark.position");
+    bindVal("cfg-wm-layer", "watermark.layer");
     bindVal("cfg-wm-opacity", "watermark.opacity", Number, "val-wm-opacity");
     bindVal("cfg-wm-size", "watermark.size", Number, "val-wm-size", "pt");
     bindVal("cfg-wm-angle", "watermark.angle", Number, "val-wm-angle", "°");
+
+    $("btn-wm-angle-straight").addEventListener("click", () => {
+      state.config.watermark.angle = 0;
+      $("cfg-wm-angle").value = 0;
+      $("val-wm-angle").textContent = "0°";
+      renderAll();
+    });
+    $("btn-wm-angle-diag").addEventListener("click", () => {
+      state.config.watermark.angle = -32;
+      $("cfg-wm-angle").value = -32;
+      $("val-wm-angle").textContent = "-32°";
+      renderAll();
+    });
+
+    $("btn-upload-wm-img").addEventListener("click", () => $("input-wm-img").click());
+    $("input-wm-img").addEventListener("change", (e) => {
+      if (e.target.files[0]) applyWatermarkImageFile(e.target.files[0]);
+      e.target.value = "";
+    });
+    const wmdz = $("wm-dropzone");
+    wmdz.addEventListener("click", () => $("input-wm-img").click());
+    ["dragenter", "dragover"].forEach((ev) => wmdz.addEventListener(ev, (e) => { e.preventDefault(); wmdz.classList.add("dragover"); }));
+    ["dragleave", "drop"].forEach((ev) => wmdz.addEventListener(ev, (e) => { e.preventDefault(); wmdz.classList.remove("dragover"); }));
+    wmdz.addEventListener("drop", (e) => {
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) applyWatermarkImageFile(f);
+    });
+    $("btn-clear-wm-img").addEventListener("click", () => {
+      state.config.watermark.imgSrc = "";
+      updateWatermarkUi();
+      renderAll();
+      toast("Watermark image removed.");
+    });
 
     bindVal("cfg-cover-enabled", "cover.enabled"); bindVal("cfg-cover-layout", "cover.layout");
     $("cfg-cover-layout").addEventListener("change", updateCoverUi);

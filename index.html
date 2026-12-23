@@ -315,26 +315,89 @@
           </div>
 
           <div class="ctrl-card">
-            <h3 class="ctrl-card-title">Watermark</h3>
+            <h3 class="ctrl-card-title">Watermark (Text or Image)</h3>
             <div class="toggle-row"><span>Enable Page Watermark</span><input type="checkbox" id="cfg-wm-enabled" /></div>
-            <div class="field" style="margin-top:6px;">
-              <label for="cfg-wm-text">Watermark Text</label>
-              <input type="text" id="cfg-wm-text" value="EDUCATIONAL NOTES" />
-            </div>
-            <div class="field">
-              <label>Opacity <span class="val" id="val-wm-opacity">0.08</span></label>
-              <input type="range" id="cfg-wm-opacity" min="0.02" max="0.35" step="0.01" value="0.08" />
-            </div>
-            <div class="row-2">
+            <div class="row-2" style="margin-top:6px;">
               <div class="field">
-                <label>Size <span class="val" id="val-wm-size">42pt</span></label>
+                <label for="cfg-wm-kind">Watermark Type</label>
+                <select id="cfg-wm-kind">
+                  <option value="text" selected>Text</option>
+                  <option value="image">Image / Logo</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cfg-wm-repeat">Layout Pattern</label>
+                <select id="cfg-wm-repeat">
+                  <option value="single" selected>Single</option>
+                  <option value="tile">Tiled Grid</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="wm-text-opts" style="margin-top:6px;">
+              <div class="field">
+                <label for="cfg-wm-text">Watermark Text</label>
+                <input type="text" id="cfg-wm-text" value="EDUCATIONAL NOTES" />
+              </div>
+              <div class="field">
+                <label>Text Size <span class="val" id="val-wm-size">42pt</span></label>
                 <input type="range" id="cfg-wm-size" min="20" max="80" step="2" value="42" />
               </div>
-              <div class="field">
-                <label>Angle <span class="val" id="val-wm-angle">-32°</span></label>
-                <input type="range" id="cfg-wm-angle" min="-60" max="60" step="2" value="-32" />
+            </div>
+
+            <div id="wm-img-opts" style="display:none;margin-top:6px;">
+              <div class="dropzone" id="wm-dropzone" style="padding:11px 9px;">
+                <div class="dz-icon" style="font-size:19px;">🖼️</div>
+                <div class="dz-title" style="font-size:11.5px;">Click or Drop Watermark Image</div>
+                <div class="dz-sub" style="font-size:10.5px;">PNG (transparent), JPG, WebP, or SVG logo</div>
+              </div>
+              <div class="row-2" style="margin-top:6px;">
+                <button type="button" class="btn btn-sm btn-primary" id="btn-upload-wm-img">🖼️ Upload Logo</button>
+                <button type="button" class="btn btn-sm btn-danger" id="btn-clear-wm-img" style="display:none;">Remove Image</button>
+              </div>
+              <div class="wm-thumb-preview" id="wm-thumb-wrap" style="display:none;">
+                <img id="wm-thumb-img" src="" alt="Watermark preview" />
+              </div>
+              <input type="file" id="input-wm-img" accept="image/*,.svg" hidden />
+              <div class="field" style="margin-top:7px;">
+                <label>Image Width <span class="val" id="val-wm-img-size">50%</span></label>
+                <input type="range" id="cfg-wm-img-size" min="15" max="100" step="1" value="50" />
               </div>
             </div>
+
+            <div class="row-2" style="margin-top:6px;">
+              <div class="field" id="wm-pos-field">
+                <label for="cfg-wm-pos">Position</label>
+                <select id="cfg-wm-pos">
+                  <option value="center" selected>Center</option>
+                  <option value="top-left">Top Left</option>
+                  <option value="top-right">Top Right</option>
+                  <option value="bottom-left">Bottom Left</option>
+                  <option value="bottom-right">Bottom Right</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cfg-wm-layer">Layer</label>
+                <select id="cfg-wm-layer">
+                  <option value="behind" selected>Behind Content</option>
+                  <option value="front">Over Tables (Blend)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Opacity <span class="val" id="val-wm-opacity">0.08</span></label>
+              <input type="range" id="cfg-wm-opacity" min="0.02" max="0.6" step="0.01" value="0.08" />
+            </div>
+            <div class="field">
+              <label>Angle <span class="val" id="val-wm-angle">-32°</span></label>
+              <input type="range" id="cfg-wm-angle" min="-90" max="90" step="2" value="-32" />
+              <div class="row-2" style="margin-top:5px;">
+                <button type="button" class="btn btn-xs" id="btn-wm-angle-straight">0° Straight</button>
+                <button type="button" class="btn btn-xs" id="btn-wm-angle-diag">-32° Diagonal</button>
+              </div>
+            </div>
+            <p class="ctrl-hint">Tables ke zebra background par watermark dikhana ho to <strong>Layer: Over Tables (Blend)</strong> choose karein aur opacity <code>0.06–0.14</code> rakhein.</p>
           </div>
 
           <div class="ctrl-card" id="heading-inspector-card">

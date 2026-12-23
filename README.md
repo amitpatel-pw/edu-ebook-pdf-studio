@@ -1,15 +1,17 @@
-# EduBook PDF Studio (v6 — Direct Full Cover Image Option)
+# EduBook PDF Studio (v7 — Image / Logo Watermark Option)
 
 A **zero-build, zero-dependency** educational e-book PDF generator for `.docx` files and public Google Docs links, built for GitHub + Vercel.
 
-## What's New in v6
-- **Direct Full Cover Image Only (No Text / Overlay):**
-  - New **Cover Layout** option: **`Direct Full Image Only (No Text)`** — renders your uploaded JPG, PNG, or WebP image directly as Page 1 using a sharp native `<img>` tag (zero title text, zero badges, zero dark gradient overlay).
-  - **Click or Drop Cover Image** zone + 1-click **`Direct Full Image`** button + thumbnail preview + **`Use as Full Image Only`** switch if you had uploaded a background behind text.
-  - **Image Fit Mode:** `Fit Full (No Crop)`, `Fill Page (Edge-to-Edge)`, or `Stretch Exact`, plus **Edge Fill Color** picker.
-- **Full-Bleed Cover Padding Bug Fix (`styles.css`):** Fixed CSS specificity where `.ebook-page.no-footer .ebook-page-body` added bottom padding to the cover page when footer was hidden on Page 1.
+## What's New in v7
+- **Image / Logo Watermark (`Smart → Watermark (Text or Image)`):**
+  - Switch between **`Text`** and **`Image / Logo`** watermarks anytime.
+  - Drag & drop or click to upload **PNG (transparent recommended), JPG, WebP, or SVG** logo watermark with live preview thumbnail and 1-click remove.
+  - **Image Width** slider (`15%–100%`), **Opacity** slider (`0.02–0.60`), **Angle** slider (`-90°` to `90°`) with **`0° Straight`** and **`-32° Diagonal`** quick buttons.
+  - **Position** (`Center`, `Top Left`, `Top Right`, `Bottom Left`, `Bottom Right`) for single watermarks.
+  - **Layout Pattern:** **`Single`** or **`Tiled Grid`** (repeated watermark across the full page, works for both Image & Text).
+  - **Layer:** **`Behind Content`** or **`Over Tables (Blend)`** (`mix-blend-mode: multiply`, so logos remain faintly visible even across zebra-striped vocabulary/polity tables).
 
 ## Update on GitHub + Vercel
-1. Unzip `edu-ebook-pdf-studio-v6.zip`.
-2. Replace `index.html`, `app.js`, `paginator.js`, `styles.css`, `package.json`, and `README.md` in your GitHub repo root (or upload all files inside `edu-ebook-pdf-studio-v6/`).
+1. Unzip `edu-ebook-pdf-studio-v7.zip`.
+2. Replace `index.html`, `app.js`, `paginator.js`, `styles.css`, `package.json`, and `README.md` in your GitHub repo root (or upload all files inside `edu-ebook-pdf-studio-v7/`).
 3. Vercel automatically redeploys with zero build commands and zero npm errors.
