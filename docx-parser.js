@@ -435,6 +435,7 @@
 
     const hasExplicit = heads.some((h) => h._meta.explicit > 0);
     const hasChapKw = heads.some((h) => h._meta.isChapKw);
+    const allBanners = heads.every((h) => h._meta.isBanner);
     const maxHSz = Math.max(...heads.map((h) => h._meta.sz || domBodySz));
     const bigTitleMode = !hasExplicit && !hasChapKw && (maxHSz - domBodySz >= 5);
 
@@ -443,7 +444,7 @@
       let lvl = 2;
       if (m.explicit > 0) lvl = m.explicit;
       else if (m.isChapKw) lvl = 1;
-      else if (m.isBanner) lvl = 2;
+      else if (m.isBanner) lvl = allBanners ? 1 : 2;
       else if (m.isTopicKw || m.isNumberedTopic) lvl = 2;
       else if (bigTitleMode) {
         if (m.sz >= maxHSz - 2.5) lvl = 1;

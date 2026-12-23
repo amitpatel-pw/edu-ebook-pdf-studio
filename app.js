@@ -8,7 +8,7 @@
       name: "Royal Indigo",
       swatch: "linear-gradient(135deg,#1e3a8a,#0f766e)",
       primary: "#1e3a8a", accent: "#0f766e", heading: "#0f172a", body: "#1f2937",
-      pageBg: "#ffffff", tblHdr: "#1e3a8a", tblHdrText: "#ffffff", zebra: "#f4f7fb",
+      pageBg: "#ffffff", tblHdr: "#1e3a8a", tblHdrText: "#ffffff", zebra: "#eaf0f8",
       calloutBg: "#f0f4ff", calloutBorder: "#1e3a8a"
     },
     {
@@ -73,9 +73,12 @@
         letterSpacing: 0,
         textAlign: "left",
         primary: "#1e3a8a", accent: "#0f766e", heading: "#0f172a", body: "#1f2937",
-        pageBg: "#ffffff", tblHdr: "#1e3a8a", tblHdrText: "#ffffff", zebra: "#f4f7fb",
+        pageBg: "#ffffff", tblHdr: "#1e3a8a", tblHdrText: "#ffffff", zebra: "#eaf0f8",
         calloutBg: "#f0f4ff", calloutBorder: "#1e3a8a",
-        tblSize: 8.2, tblPad: 4, tblBorder: "border-full", tblZebra: true, tblGroupFirst: true,
+        tblSize: 8.2, tblPad: 4, tblBorder: "border-full", tblBorderColor: "#475569", tblBorderW: 0.9, tblDarkHdrBorder: false,
+        tblZebra: true, tblGroupFirst: true,
+        hPlateStyle: "hstyle-plate-gradient", hAlign: "center", h1Size: 1.82, h2Size: 1.38,
+        hPlateBg1: "#1e3a8a", hPlateBg2: "#0f766e", hPlateText: "#ffffff", showChapterBadge: true,
         defaultImgWidth: 78, imgBorder: true, imgShadow: false
       },
       smart: {
@@ -85,13 +88,14 @@
         keepWithNext: true,
         splitTables: true,
         chapterBreak: true,
+        h2Break: false,
         compactVocab: true,
         cleanWs: true,
         splitBy: "h1"
       },
       toc: {
         enabled: true,
-        showWordCount: true,
+        showWordCount: false,
         title: "Table of Contents",
         depth: 3
       },
@@ -191,9 +195,18 @@
     root.setProperty("--book-table-hdr-bg", s.tblHdr);
     root.setProperty("--book-table-hdr-text", s.tblHdrText);
     root.setProperty("--book-table-zebra", s.zebra);
+    root.setProperty("--book-table-border", s.tblBorderColor || "#475569");
+    root.setProperty("--book-table-border-w", `${s.tblBorderW != null ? s.tblBorderW : 0.9}pt`);
+    root.setProperty("--book-table-hdr-divider", s.tblDarkHdrBorder ? (s.tblBorderColor || "#0f172a") : "rgba(255, 255, 255, 0.35)");
     root.setProperty("--book-table-pad-y", `${s.tblPad}pt`);
     root.setProperty("--book-table-pad-x", `${(s.tblPad * 1.4).toFixed(1)}pt`);
     root.setProperty("--book-table-font-size", `${s.tblSize}pt`);
+    root.setProperty("--book-h-plate-bg", s.hPlateBg1 || s.primary);
+    root.setProperty("--book-h-plate-bg2", s.hPlateBg2 || s.accent);
+    root.setProperty("--book-h-plate-text", s.hPlateText || "#ffffff");
+    root.setProperty("--book-h-align", s.hAlign || "center");
+    root.setProperty("--book-h1-size", `${s.h1Size || 1.82}em`);
+    root.setProperty("--book-h2-size", `${s.h2Size || 1.38}em`);
     root.setProperty("--book-callout-bg", s.calloutBg);
     root.setProperty("--book-callout-border", s.calloutBorder);
 
@@ -788,7 +801,14 @@ body { background: #1e293b !important; padding: 24px 0 !important; }
         const data = JSON.parse(reader.result);
         if (!data.chapters || !data.config) throw new Error("Invalid project JSON.");
         state.chapters = data.chapters;
-        state.config = data.config;
+        state.config.style = Object.assign({}, state.config.style, data.config.style || {});
+        state.config.smart = Object.assign({}, state.config.smart, data.config.smart || {});
+        state.config.toc = Object.assign({}, state.config.toc, data.config.toc || {});
+        state.config.cover = Object.assign({}, state.config.cover, data.config.cover || {});
+        state.config.header = Object.assign({}, state.config.header, data.config.header || {});
+        state.config.footer = Object.assign({}, state.config.footer, data.config.footer || {});
+        state.config.watermark = Object.assign({}, state.config.watermark, data.config.watermark || {});
+        if (Array.isArray(data.config.banners)) state.config.banners = data.config.banners;
         state.themeId = data.themeId || "royal";
         state.pageOverrides = data.pageOverrides || {};
         syncInputsFromState();
@@ -847,7 +867,8 @@ body { background: #1e293b !important; padding: 24px 0 !important; }
         Object.assign(state.config.style, {
           primary: th.primary, accent: th.accent, heading: th.heading, body: th.body,
           pageBg: th.pageBg, tblHdr: th.tblHdr, tblHdrText: th.tblHdrText, zebra: th.zebra,
-          calloutBg: th.calloutBg, calloutBorder: th.calloutBorder
+          calloutBg: th.calloutBg, calloutBorder: th.calloutBorder,
+          hPlateBg1: th.primary, hPlateBg2: th.accent, hPlateText: "#ffffff"
         });
         syncInputsFromState();
         initThemeGrid();
@@ -875,7 +896,19 @@ body { background: #1e293b !important; padding: 24px 0 !important; }
     $("cfg-tbl-size").value = s.tblSize; $("val-tbl-size").textContent = `${s.tblSize}pt`;
     $("cfg-tbl-pad").value = s.tblPad; $("val-tbl-pad").textContent = `${s.tblPad}pt`;
     $("cfg-tbl-border").value = s.tblBorder;
+    $("cfg-tbl-border-color").value = s.tblBorderColor || "#475569";
+    $("cfg-tbl-border-w").value = s.tblBorderW != null ? s.tblBorderW : 0.9;
+    $("val-tbl-border-w").textContent = `${s.tblBorderW != null ? s.tblBorderW : 0.9}pt`;
+    $("cfg-tbl-dark-hdr").checked = !!s.tblDarkHdrBorder;
     $("cfg-tbl-zebra").checked = s.tblZebra;
+    $("cfg-h-style").value = s.hPlateStyle || "hstyle-plate-gradient";
+    $("cfg-h-align").value = s.hAlign || "center";
+    $("cfg-h1-size").value = s.h1Size || 1.82; $("val-h1-size").textContent = `${s.h1Size || 1.82}em`;
+    $("cfg-h2-size").value = s.h2Size || 1.38; $("val-h2-size").textContent = `${s.h2Size || 1.38}em`;
+    $("cfg-h-bg1").value = s.hPlateBg1 || s.primary;
+    $("cfg-h-bg2").value = s.hPlateBg2 || s.accent;
+    $("cfg-h-text").value = s.hPlateText || "#ffffff";
+    $("cfg-h-badge").checked = s.showChapterBadge !== false;
     $("cfg-tbl-group").checked = s.tblGroupFirst;
     $("cfg-img-w").value = s.defaultImgWidth; $("val-img-w").textContent = `${s.defaultImgWidth}%`;
     $("cfg-img-border").checked = s.imgBorder;
@@ -885,6 +918,7 @@ body { background: #1e293b !important; padding: 24px 0 !important; }
     $("sm-headings").checked = sm.autoHeadings; $("sm-callouts").checked = sm.autoCallouts;
     $("sm-answers").checked = sm.autoAnswers; $("sm-keep-next").checked = sm.keepWithNext;
     $("sm-split-tables").checked = sm.splitTables; $("sm-chapter-break").checked = sm.chapterBreak;
+    $("sm-h2-break").checked = !!sm.h2Break;
     $("sm-compact-vocab").checked = sm.compactVocab; $("sm-clean-ws").checked = sm.cleanWs;
     if ($("cfg-split-by")) $("cfg-split-by").value = sm.splitBy || "h1";
 
@@ -1040,13 +1074,49 @@ body { background: #1e293b !important; padding: 24px 0 !important; }
     bindVal("cfg-tbl-size", "style.tblSize", Number, "val-tbl-size", "pt");
     bindVal("cfg-tbl-pad", "style.tblPad", Number, "val-tbl-pad", "pt");
     bindVal("cfg-tbl-border", "style.tblBorder");
+    bindVal("cfg-tbl-border-color", "style.tblBorderColor");
+    bindVal("cfg-tbl-border-w", "style.tblBorderW", Number, "val-tbl-border-w", "pt");
+    bindVal("cfg-tbl-dark-hdr", "style.tblDarkHdrBorder");
     bindVal("cfg-tbl-zebra", "style.tblZebra"); bindVal("cfg-tbl-group", "style.tblGroupFirst");
+    bindVal("cfg-h-style", "style.hPlateStyle");
+    bindVal("cfg-h-align", "style.hAlign");
+    bindVal("cfg-h1-size", "style.h1Size", Number, "val-h1-size", "em");
+    bindVal("cfg-h2-size", "style.h2Size", Number, "val-h2-size", "em");
+    bindVal("cfg-h-bg1", "style.hPlateBg1");
+    bindVal("cfg-h-bg2", "style.hPlateBg2");
+    bindVal("cfg-h-text", "style.hPlateText");
+    bindVal("cfg-h-badge", "style.showChapterBadge");
+
+    // 1-click Table Line Darkness presets
+    const TBL_PRESETS = {
+      light:  { border: "border-full",      color: "#cbd5e1", w: 0.6, darkHdr: false, zebra: "#f4f7fb" },
+      medium: { border: "border-full",      color: "#475569", w: 0.9, darkHdr: false, zebra: "#eaf0f8" },
+      dark:   { border: "border-dark-grid", color: "#1e293b", w: 1.2, darkHdr: true,  zebra: "#e2e8f0" },
+      black:  { border: "border-dark-grid", color: "#000000", w: 1.3, darkHdr: true,  zebra: "#e5e7eb" }
+    };
+    document.querySelectorAll("[data-tbl-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = TBL_PRESETS[btn.dataset.tblPreset];
+        if (!p) return;
+        Object.assign(state.config.style, {
+          tblBorder: p.border,
+          tblBorderColor: p.color,
+          tblBorderW: p.w,
+          tblDarkHdrBorder: p.darkHdr,
+          zebra: p.zebra
+        });
+        syncInputsFromState();
+        renderAll();
+        toast(`Table lines set to ${btn.textContent}`, "ok");
+      });
+    });
     bindVal("cfg-img-w", "style.defaultImgWidth", Number, "val-img-w", "%");
     bindVal("cfg-img-border", "style.imgBorder"); bindVal("cfg-img-shadow", "style.imgShadow");
 
     bindVal("sm-headings", "smart.autoHeadings"); bindVal("sm-callouts", "smart.autoCallouts");
     bindVal("sm-answers", "smart.autoAnswers"); bindVal("sm-keep-next", "smart.keepWithNext");
     bindVal("sm-split-tables", "smart.splitTables"); bindVal("sm-chapter-break", "smart.chapterBreak");
+    bindVal("sm-h2-break", "smart.h2Break");
     bindVal("sm-compact-vocab", "smart.compactVocab"); bindVal("sm-clean-ws", "smart.cleanWs");
     bindVal("cfg-split-by", "smart.splitBy");
 

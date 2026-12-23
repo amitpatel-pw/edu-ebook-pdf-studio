@@ -216,13 +216,9 @@
     div.dataset.chapterId = chId;
 
     if (block.type === "heading") {
+      const hStyle = (cfg.style && cfg.style.hPlateStyle) || "hstyle-plate-gradient";
+      div.classList.add(hStyle);
       const tag = block.level === 1 ? "h1" : block.level === 2 ? "h2" : "h3";
-      if (block.level === 1) {
-        const badge = document.createElement("div");
-        badge.className = "eb-chapter-badge";
-        badge.textContent = block._badgeLabel || `Chapter ${chapterIdx + 1}`;
-        div.appendChild(badge);
-      }
       const h = document.createElement(tag);
       h.id = `sec-${block.id}`;
       h.className = `eb-h${block.level}`;
@@ -231,7 +227,21 @@
       h.dataset.chapterId = chId;
       h.dataset.blockId = block.id;
       h.innerHTML = block.html || esc(block.text);
-      div.appendChild(h);
+
+      if (block.level === 1) {
+        const plate = document.createElement("div");
+        plate.className = "eb-h1-plate";
+        if (cfg.style.showChapterBadge !== false) {
+          const badge = document.createElement("div");
+          badge.className = "eb-chapter-badge";
+          badge.textContent = block._badgeLabel || `Chapter ${chapterIdx + 1}`;
+          plate.appendChild(badge);
+        }
+        plate.appendChild(h);
+        div.appendChild(plate);
+      } else {
+        div.appendChild(h);
+      }
       return div;
     }
 
@@ -644,6 +654,10 @@
           continue;
         }
 
+        if (cfg.smart.h2Break && blk.type === "heading" && blk.level === 2 && curPage && curPage.nodes.length > 0) {
+          startNewPage(ch.title);
+        }
+
         const el = renderBlockEl(blk, ch.id, cfg, chIdx);
         const h = measureHeight(el);
 
@@ -667,7 +681,7 @@
 
         if (blk.type === "heading") {
           headingPageMap[blk.id] = contentPages.length - 1; // 0-based index into contentPages
-          if (blk.level === 1) {
+          if (blk.level === 1 || (cfg.smart.h2Break && blk.level === 2)) {
             curChapterTitle = blk.text || curChapterTitle;
             curPage.chapterTitle = curChapterTitle;
           }

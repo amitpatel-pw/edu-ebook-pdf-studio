@@ -190,8 +190,47 @@
             </div>
             <div class="row-2" style="margin-top:6px;">
               <div class="field"><label>Tbl Hdr Text</label><input type="color" id="cfg-color-tblhdrtext" value="#ffffff" /></div>
-              <div class="field"><label>Zebra Tint</label><input type="color" id="cfg-color-zebra" value="#f4f7fb" /></div>
+              <div class="field"><label>Zebra Tint</label><input type="color" id="cfg-color-zebra" value="#eaf0f8" /></div>
             </div>
+          </div>
+
+          <div class="ctrl-card">
+            <h3 class="ctrl-card-title">Chapter &amp; Heading Plates</h3>
+            <div class="row-2">
+              <div class="field">
+                <label for="cfg-h-style">Plate Style</label>
+                <select id="cfg-h-style">
+                  <option value="hstyle-plate-gradient" selected>Gradient Plate</option>
+                  <option value="hstyle-plate-solid">Solid Color Plate</option>
+                  <option value="hstyle-plate-soft">Soft Tint + Border</option>
+                  <option value="hstyle-underline">Underline Classic</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cfg-h-align">Alignment</label>
+                <select id="cfg-h-align">
+                  <option value="center" selected>Center</option>
+                  <option value="left">Left</option>
+                  <option value="right">Right</option>
+                </select>
+              </div>
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label>H1 Size <span class="val" id="val-h1-size">1.82em</span></label>
+                <input type="range" id="cfg-h1-size" min="1.3" max="2.4" step="0.04" value="1.82" />
+              </div>
+              <div class="field">
+                <label>H2 Size <span class="val" id="val-h2-size">1.38em</span></label>
+                <input type="range" id="cfg-h2-size" min="1.05" max="1.9" step="0.03" value="1.38" />
+              </div>
+            </div>
+            <div class="row-3">
+              <div class="field"><label>Plate Start</label><input type="color" id="cfg-h-bg1" value="#1e3a8a" /></div>
+              <div class="field"><label>Plate End</label><input type="color" id="cfg-h-bg2" value="#0f766e" /></div>
+              <div class="field"><label>Plate Text</label><input type="color" id="cfg-h-text" value="#ffffff" /></div>
+            </div>
+            <div class="toggle-row" style="margin-top:4px;"><span>Show "CHAPTER N" badge inside H1 plate</span><input type="checkbox" id="cfg-h-badge" checked /></div>
           </div>
 
           <div class="ctrl-card">
@@ -207,11 +246,29 @@
             <div class="field">
               <label for="cfg-tbl-border">Table Borders</label>
               <select id="cfg-tbl-border">
-                <option value="border-full">Full Grid Borders</option>
+                <option value="border-full" selected>Full Grid Borders</option>
+                <option value="border-dark-grid">Extra Dark Outer Grid</option>
                 <option value="border-horizontal">Horizontal Lines Only</option>
                 <option value="border-clean">Minimal Clean</option>
               </select>
             </div>
+            <div class="field">
+              <label>Quick Line Darkness</label>
+              <div class="preset-pills" id="tbl-line-presets">
+                <button type="button" class="preset-pill" data-tbl-preset="light">Light</button>
+                <button type="button" class="preset-pill" data-tbl-preset="medium">Medium</button>
+                <button type="button" class="preset-pill" data-tbl-preset="dark">Dark</button>
+                <button type="button" class="preset-pill" data-tbl-preset="black">Black</button>
+              </div>
+            </div>
+            <div class="row-2">
+              <div class="field"><label>Line Color</label><input type="color" id="cfg-tbl-border-color" value="#475569" /></div>
+              <div class="field">
+                <label>Line Width <span class="val" id="val-tbl-border-w">0.9pt</span></label>
+                <input type="range" id="cfg-tbl-border-w" min="0.4" max="2.2" step="0.1" value="0.9" />
+              </div>
+            </div>
+            <div class="toggle-row"><span>Dark dividers inside table header too</span><input type="checkbox" id="cfg-tbl-dark-hdr" /></div>
             <div class="toggle-row"><span>Zebra striping on rows</span><input type="checkbox" id="cfg-tbl-zebra" checked /></div>
             <div class="toggle-row"><span>Group empty first-column cells (Parts)</span><input type="checkbox" id="cfg-tbl-group" checked /></div>
             <div class="field" style="margin-top:7px;">
@@ -232,7 +289,8 @@
             <div class="toggle-row"><span>Highlight "Hence, ... correct answer"</span><input type="checkbox" id="sm-answers" checked /></div>
             <div class="toggle-row"><span>Keep Heading with next block</span><input type="checkbox" id="sm-keep-next" checked /></div>
             <div class="toggle-row"><span>Split long tables &amp; repeat header row</span><input type="checkbox" id="sm-split-tables" checked /></div>
-            <div class="toggle-row"><span>Start each chapter on a new page</span><input type="checkbox" id="sm-chapter-break" checked /></div>
+            <div class="toggle-row"><span>Start each chapter (H1) on a new page</span><input type="checkbox" id="sm-chapter-break" checked /></div>
+            <div class="toggle-row"><span>Start each topic (H2) on a new page</span><input type="checkbox" id="sm-h2-break" /></div>
             <div class="toggle-row"><span>Auto-compact huge vocab tables (10+ rows)</span><input type="checkbox" id="sm-compact-vocab" checked /></div>
             <div class="toggle-row"><span>Auto-clean extra spaces &amp; blank lines</span><input type="checkbox" id="sm-clean-ws" checked /></div>
             <button class="btn btn-sm btn-block btn-primary" id="btn-run-smart-clean" style="margin-top:9px;">✨ Re-Run Smart Alignment Now</button>
@@ -241,7 +299,7 @@
           <div class="ctrl-card">
             <h3 class="ctrl-card-title">Table of Contents (Index)</h3>
             <div class="toggle-row"><span>Include Clickable Index page(s)</span><input type="checkbox" id="cfg-toc-enabled" checked /></div>
-            <div class="toggle-row"><span>Show section word counts in Index</span><input type="checkbox" id="cfg-toc-wc" checked /></div>
+            <div class="toggle-row"><span>Show section word counts in Index</span><input type="checkbox" id="cfg-toc-wc" /></div>
             <div class="field" style="margin-top:6px;">
               <label for="cfg-toc-title">Index Heading</label>
               <input type="text" id="cfg-toc-title" value="Table of Contents" />
