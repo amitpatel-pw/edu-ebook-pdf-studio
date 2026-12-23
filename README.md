@@ -1,21 +1,15 @@
-# EduBook PDF Studio (v5 — Bold Chapter Plates & Dark Table Lines)
+# EduBook PDF Studio (v6 — Direct Full Cover Image Option)
 
 A **zero-build, zero-dependency** educational e-book PDF generator for `.docx` files and public Google Docs links, built for GitHub + Vercel.
 
-## What's New in v5
-- **Bold, Bigger, Centered Chapter & Section Color Plates:**
-  - Both **H1 (Chapters)** and **H2 (Sections / Topics like Synonyms, Antonyms, Geometry topics)** now default to full-width, bold, larger, centered color plates with crisp white text (`Gradient Plate` default).
-  - Centered **`CHAPTER N`** pill badge inside the H1 plate (toggleable).
-  - Full customization under **Style → Chapter & Heading Plates**: Plate Style (`Gradient Plate`, `Solid Color Plate`, `Soft Tint + Border`, `Underline Classic`), Alignment (`Center` / `Left` / `Right`), `H1 Size`, `H2 Size`, and custom Plate Start/End/Text colors.
-  - Pure 1×1 banner-table `.docx` files (e.g., `English Vocabulary.docx`) auto-promote their banners to **H1 chapters** so every chapter gets its own badge and clean page break.
-- **Topic Page Break Control (`Smart` tab):** Optional **"Start each topic (H2) on a new page"** toggle.
-- **Dark, Crisp Table Lines (`Style → Tables & Images`):**
-  - Darker default borders (`#475569`, `0.9pt`) and clearer zebra tint (`#eaf0f8`).
-  - New **Extra Dark Outer Grid** border style.
-  - 1-click **Quick Line Darkness** presets: `Light` / `Medium` / `Dark` / `Black`.
-  - Custom **Line Color** picker, **Line Width** slider (`0.4pt`–`2.2pt`), and **"Dark dividers inside table header too"** toggle.
+## What's New in v6
+- **Direct Full Cover Image Only (No Text / Overlay):**
+  - New **Cover Layout** option: **`Direct Full Image Only (No Text)`** — renders your uploaded JPG, PNG, or WebP image directly as Page 1 using a sharp native `<img>` tag (zero title text, zero badges, zero dark gradient overlay).
+  - **Click or Drop Cover Image** zone + 1-click **`Direct Full Image`** button + thumbnail preview + **`Use as Full Image Only`** switch if you had uploaded a background behind text.
+  - **Image Fit Mode:** `Fit Full (No Crop)`, `Fill Page (Edge-to-Edge)`, or `Stretch Exact`, plus **Edge Fill Color** picker.
+- **Full-Bleed Cover Padding Bug Fix (`styles.css`):** Fixed CSS specificity where `.ebook-page.no-footer .ebook-page-body` added bottom padding to the cover page when footer was hidden on Page 1.
 
-## Deploy / Update on GitHub + Vercel
-1. Unzip `edu-ebook-pdf-studio-v5.zip`.
-2. Replace `styles.css`, `index.html`, `app.js`, `paginator.js`, `docx-parser.js`, `package.json`, and `README.md` in your GitHub repo root (or upload all files inside `edu-ebook-pdf-studio-v5/`).
-3. Vercel automatically redeploys with zero build commands and zero npm errors!
+## Update on GitHub + Vercel
+1. Unzip `edu-ebook-pdf-studio-v6.zip`.
+2. Replace `index.html`, `app.js`, `paginator.js`, `styles.css`, `package.json`, and `README.md` in your GitHub repo root (or upload all files inside `edu-ebook-pdf-studio-v6/`).
+3. Vercel automatically redeploys with zero build commands and zero npm errors.

@@ -108,7 +108,9 @@
         tags: "SSC CGL, Railway, Banking, State Exams",
         author: "Amit Patel",
         edition: "Edition 2027",
-        bgImage: ""
+        bgImage: "",
+        imgFit: "contain",
+        imgBg: "#ffffff"
       },
       header: {
         enabled: true,
@@ -855,6 +857,54 @@ body { background: #1e293b !important; padding: 24px 0 !important; }
     if (count > 0) renderAll();
   }
 
+  function updateCoverUi() {
+    const c = state.config.cover;
+    const isImgOnly = c.layout === "layout-image-only";
+    const imgOnlyOpts = $("cover-img-only-opts");
+    const txtFields = $("cover-text-fields");
+    const thumbWrap = $("cover-thumb-wrap");
+    const thumbImg = $("cover-thumb-img");
+    const clearBtn = $("btn-clear-cover");
+    const useDirectBtn = $("btn-use-cover-direct");
+    if (imgOnlyOpts) imgOnlyOpts.style.display = isImgOnly ? "block" : "none";
+    if (txtFields) txtFields.style.display = isImgOnly ? "none" : "block";
+    if (thumbWrap && thumbImg) {
+      if (c.bgImage) {
+        thumbImg.src = c.bgImage;
+        thumbWrap.style.display = "flex";
+      } else {
+        thumbImg.src = "";
+        thumbWrap.style.display = "none";
+      }
+    }
+    if (clearBtn) clearBtn.style.display = c.bgImage ? "inline-flex" : "none";
+    if (useDirectBtn) useDirectBtn.style.display = (c.bgImage && !isImgOnly) ? "inline-flex" : "none";
+  }
+
+  function applyCoverImageFile(file, switchToDirectOnly) {
+    if (!file || !file.type.startsWith("image/")) {
+      toast("Please choose a valid JPG, PNG, or WebP image.", "err");
+      return;
+    }
+    const r = new FileReader();
+    r.onload = () => {
+      state.config.cover.bgImage = r.result;
+      state.config.cover.enabled = true;
+      if (switchToDirectOnly) {
+        state.config.cover.layout = "layout-image-only";
+      }
+      syncInputsFromState();
+      renderAll();
+      toast(
+        switchToDirectOnly
+          ? "Direct full cover image applied (no text/overlay)!"
+          : "Cover background image updated!",
+        "ok"
+      );
+    };
+    r.readAsDataURL(file);
+  }
+
   function initThemeGrid() {
     const grid = $("theme-grid");
     grid.innerHTML = "";
@@ -938,6 +988,9 @@ body { background: #1e293b !important; padding: 24px 0 !important; }
     $("cfg-cover-badge").value = c.badge; $("cfg-cover-title").value = c.title;
     $("cfg-cover-subtitle").value = c.subtitle; $("cfg-cover-tags").value = c.tags;
     $("cfg-cover-author").value = c.author; $("cfg-cover-edition").value = c.edition;
+    $("cfg-cover-img-fit").value = c.imgFit || "contain";
+    $("cfg-cover-img-bg").value = c.imgBg || "#ffffff";
+    updateCoverUi();
 
     const f = state.config.footer;
     $("cfg-ft-mode").value = f.mode;
@@ -1129,18 +1182,46 @@ body { background: #1e293b !important; padding: 24px 0 !important; }
     bindVal("cfg-wm-angle", "watermark.angle", Number, "val-wm-angle", "°");
 
     bindVal("cfg-cover-enabled", "cover.enabled"); bindVal("cfg-cover-layout", "cover.layout");
+    $("cfg-cover-layout").addEventListener("change", updateCoverUi);
+    bindVal("cfg-cover-img-fit", "cover.imgFit"); bindVal("cfg-cover-img-bg", "cover.imgBg");
     bindVal("cfg-cover-badge", "cover.badge"); bindVal("cfg-cover-title", "cover.title");
     bindVal("cfg-cover-subtitle", "cover.subtitle"); bindVal("cfg-cover-tags", "cover.tags");
     bindVal("cfg-cover-author", "cover.author"); bindVal("cfg-cover-edition", "cover.edition");
 
+    $("btn-upload-cover-direct").addEventListener("click", () => $("input-cover-direct-img").click());
+    $("input-cover-direct-img").addEventListener("change", (e) => {
+      if (e.target.files[0]) applyCoverImageFile(e.target.files[0], true);
+      e.target.value = "";
+    });
+
     $("btn-upload-cover").addEventListener("click", () => $("input-cover-img").click());
     $("input-cover-img").addEventListener("change", (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      const r = new FileReader();
-      r.onload = () => { state.config.cover.bgImage = r.result; renderAll(); toast("Cover background updated!", "ok"); };
-      r.readAsDataURL(f);
+      if (e.target.files[0]) applyCoverImageFile(e.target.files[0], false);
+      e.target.value = "";
     });
-    $("btn-clear-cover").addEventListener("click", () => { state.config.cover.bgImage = ""; renderAll(); });
+
+    const cdz = $("cover-dropzone");
+    cdz.addEventListener("click", () => $("input-cover-direct-img").click());
+    ["dragenter", "dragover"].forEach((ev) => cdz.addEventListener(ev, (e) => { e.preventDefault(); cdz.classList.add("dragover"); }));
+    ["dragleave", "drop"].forEach((ev) => cdz.addEventListener(ev, (e) => { e.preventDefault(); cdz.classList.remove("dragover"); }));
+    cdz.addEventListener("drop", (e) => {
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) applyCoverImageFile(f, true);
+    });
+
+    $("btn-use-cover-direct").addEventListener("click", () => {
+      state.config.cover.layout = "layout-image-only";
+      syncInputsFromState();
+      renderAll();
+      toast("Switched to Direct Full Cover Image!", "ok");
+    });
+
+    $("btn-clear-cover").addEventListener("click", () => {
+      state.config.cover.bgImage = "";
+      updateCoverUi();
+      renderAll();
+      toast("Cover image removed.");
+    });
 
     bindVal("cfg-ft-mode", "footer.mode"); bindVal("cfg-ft-pages", "footer.customPages");
     bindVal("cfg-ft-style", "footer.style"); bindVal("cfg-pg-num-on", "footer.showPageNum");

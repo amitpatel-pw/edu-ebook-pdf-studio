@@ -86,6 +86,27 @@
 
   function buildCoverHtml(cfg) {
     const c = cfg.cover;
+
+    // Direct Full Cover Image Only (zero text, zero badges, zero dark overlay)
+    if (c.layout === "layout-image-only") {
+      if (!c.bgImage) {
+        return `
+          <div class="cover-wrap layout-image-only is-empty">
+            <div class="cover-empty-hint">
+              <div style="font-size:32pt;margin-bottom:8pt;">🖼️</div>
+              <div style="font-size:14pt;font-weight:700;color:#0f172a;">Upload Your Cover Image</div>
+              <div style="font-size:10pt;color:#475569;margin-top:5pt;line-height:1.45;">Left panel → <strong>Cover</strong> tab → click or drop a JPG, PNG, or WebP cover image to place it directly as Page 1.</div>
+            </div>
+          </div>`;
+      }
+      const fit = c.imgFit || "contain";
+      const bg = c.imgBg || "#ffffff";
+      return `
+        <div class="cover-wrap layout-image-only" style="background:${esc(bg)};">
+          <img class="cover-full-img" src="${c.bgImage}" alt="${esc(c.title || "Book Cover")}" style="object-fit:${esc(fit)};" />
+        </div>`;
+    }
+
     const tags = (c.tags || "")
       .split(",")
       .map((t) => t.trim())
